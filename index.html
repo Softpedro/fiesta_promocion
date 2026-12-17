@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elige la noche · Promoción 2027</title>
+<meta name="description" content="Votación del proveedor para la Fiesta de Promoción 2027.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero__sky" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div class="hero__inner">
+    <p class="kicker">Fiesta de Promoción · 5to de secundaria</p>
+    <h1>Elijamos juntos <em>la noche</em> de la Promo&nbsp;2027</h1>
+    <p class="hero__lead">Cuatro propuestas, un voto por estudiante. Revisen cada una con calma y elijan la que prefieren para su hijo o hija.</p>
+    <a class="btn btn--light" href="#propuestas">Ver las propuestas</a>
+  </div>
+  <div class="hero__year" aria-hidden="true">2027</div>
+</header>
+
+<main>
+  <section id="propuestas" class="section">
+    <div class="section__head">
+      <span class="step">01</span>
+      <div>
+        <h2>Las propuestas</h2>
+        <p>Precio comparable por persona, con local y bajona, para 200 asistentes. Ordenadas de menor a mayor precio.</p>
+      </div>
+    </div>
+    <ol class="tickets" id="tickets" aria-live="polite">
+      <li class="ticket ticket--skeleton" aria-hidden="true"></li>
+      <li class="ticket ticket--skeleton" aria-hidden="true"></li>
+    </ol>
+  </section>
+
+  <section id="votar" class="section section--vote">
+    <div class="section__head">
+      <span class="step">02</span>
+      <div>
+        <h2>Su voto</h2>
+        <p>Solo se cuenta un voto por estudiante: el primero que se registre.</p>
+      </div>
+    </div>
+
+    <form class="ballot" id="ballot" novalidate>
+      <div class="ballot__choice" id="choice">
+        <span class="ballot__label">Propuesta elegida</span>
+        <strong id="choiceName">Aún no eligió una propuesta</strong>
+        <a href="#propuestas" class="link">Elegir arriba</a>
+      </div>
+
+      <div class="field combo" id="combo">
+        <label for="studentInput">Nombre del estudiante</label>
+        <input id="studentInput" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-controls="studentList" autocomplete="off" placeholder="Escriba para buscar…">
+        <ul id="studentList" role="listbox" class="combo__list" hidden></ul>
+        <small class="field__hint" id="studentHint">Elíjalo de la lista.</small>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="nombre">Su nombre</label>
+          <input id="nombre" type="text" autocomplete="given-name" maxlength="60">
+        </div>
+        <div class="field">
+          <label for="apellidos">Sus apellidos</label>
+          <input id="apellidos" type="text" autocomplete="family-name" maxlength="60">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="telefono">Celular</label>
+        <input id="telefono" type="tel" inputmode="numeric" autocomplete="tel" maxlength="12" placeholder="9XX XXX XXX">
+        <small class="field__hint">Solo el comité lo verá, para validar el voto.</small>
+      </div>
+
+      <p class="form-error" id="formError" role="alert"></p>
+      <button class="btn btn--dark btn--block" type="submit" id="submit">Enviar mi voto</button>
+    </form>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Comité de la Promoción 2027</p>
+</footer>
+
+<div class="sticky" id="sticky" hidden>
+  <span>Su elección: <strong id="stickyName"></strong></span>
+  <a class="btn btn--dark btn--small" href="#votar">Continuar</a>
+</div>
+
+<div class="done" id="done" hidden role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+  <div class="done__card">
+    <div class="done__stamp" aria-hidden="true">Voto<br>recibido</div>
+    <h2 id="doneTitle">¡Gracias!</h2>
+    <p id="doneMsg"></p>
+    <dl class="done__summary">
+      <dt>Estudiante</dt><dd id="doneStudent"></dd>
+      <dt>Propuesta</dt><dd id="doneChoice"></dd>
+    </dl>
+    <button class="btn btn--dark" type="button" id="doneClose">Cerrar</button>
+  </div>
+</div>
+
+<script src="/assets/app.js" defer></script>
+</body>
+</html>

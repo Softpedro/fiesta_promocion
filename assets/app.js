@@ -1,0 +1,209 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const sinTildes = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const soles = (n) => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  const state = { propuestas: [], estudiantes: [], elegida: '', estudiante: '' };
+
+  // ---------- Carga de datos ----------
+  Promise.all([
+    fetch('/config/propuestas.json').then((r) => r.json()),
+    fetch('/api/estudiantes').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+  ])
+    .then(([propuestas, estudiantes]) => {
+      state.propuestas = propuestas;
+      state.estudiantes = (Array.isArray(estudiantes) ? estudiantes : []).slice().sort((a, b) => a.localeCompare(b, 'es'));
+      pintarPropuestas();
+      if (!state.estudiantes.length) $('studentHint').textContent = 'La lista de estudiantes aún no está cargada.';
+    })
+    .catch(() => {
+      $('tickets').textContent = '';
+      $('tickets').appendChild(el('li', 'form-error', 'No se pudieron cargar las propuestas. Recargue la página.'));
+    });
+
+  // ---------- Propuestas ----------
+  function pintarPropuestas() {
+    const ol = $('tickets');
+    ol.textContent = '';
+    state.propuestas.forEach((p, i) => {
+      const li = el('li', 'ticket');
+      li.dataset.nombre = p.nombre;
+      const card = el('article', 'ticket__card');
+      card.setAttribute('aria-labelledby', 't-' + p.id);
+
+      const main = el('div', 'ticket__main');
+      main.appendChild(el('span', 'ticket__no', 'Propuesta Nº ' + String(i + 1).padStart(2, '0')));
+      const h3 = el('h3', 'ticket__name', p.nombre);
+      h3.id = 't-' + p.id;
+      main.appendChild(h3);
+      main.appendChild(el('p', 'ticket__note', p.nota));
+
+      const cols = el('div', 'ticket__cols');
+      cols.appendChild(columna('Destaca', p.destaca, 'plus'));
+      cols.appendChild(columna('A considerar', p.considerar, 'minus'));
+      main.appendChild(cols);
+
+      const stub = el('div', 'ticket__stub');
+      stub.appendChild(el('span', 'ticket__per', 'por persona'));
+      const price = el('span', 'ticket__price');
+      price.appendChild(el('small', null, 'S/'));
+      price.appendChild(document.createTextNode(soles(p.precio)));
+      stub.appendChild(price);
+      const btn = el('button', 'btn ticket__pick', 'Elegir esta propuesta');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', () => elegir(p.nombre));
+      stub.appendChild(btn);
+      main.appendChild(el('span', 'ticket__stamp', 'Mi elección'));
+
+      card.append(main, stub);
+      li.appendChild(card);
+      ol.appendChild(li);
+    });
+  }
+
+  function columna(titulo, items, tipo) {
+    const c = el('div', 'ticket__col ticket__col--' + tipo);
+    c.appendChild(el('h4', null, titulo));
+    const ul = el('ul');
+    (items || []).forEach((t) => ul.appendChild(el('li', null, t)));
+    c.appendChild(ul);
+    return c;
+  }
+
+  function elegir(nombre) {
+    state.elegida = nombre;
+    document.querySelectorAll('.ticket').forEach((t) => {
+      const on = t.dataset.nombre === nombre;
+      t.classList.toggle('is-picked', on);
+      const b = t.querySelector('.ticket__pick');
+      b.setAttribute('aria-pressed', String(on));
+      b.textContent = on ? 'Elegida' : 'Elegir esta propuesta';
+    });
+    $('choiceName').textContent = nombre;
+    $('choice').classList.add('is-set');
+    $('stickyName').textContent = nombre;
+    $('sticky').hidden = false;
+    limpiarError();
+  }
+
+  // ---------- Buscador de estudiantes ----------
+  const input = $('studentInput');
+  const list = $('studentList');
+  let activo = -1;
+  let visibles = [];
+
+  function abrirLista() {
+    const q = sinTildes(input.value.trim());
+    visibles = state.estudiantes.filter((n) => !q || sinTildes(n).includes(q)).slice(0, 60);
+    list.textContent = '';
+    activo = -1;
+    if (!visibles.length) {
+      list.appendChild(el('li', 'combo__empty', state.estudiantes.length ? 'No hay coincidencias' : 'Lista no cargada'));
+    }
+    visibles.forEach((n, i) => {
+      const li = el('li', null, n);
+      li.id = 'opt-' + i;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', 'false');
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); escoger(n); });
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+  function cerrarLista() {
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+  function escoger(n) {
+    state.estudiante = n;
+    input.value = n;
+    input.removeAttribute('aria-invalid');
+    cerrarLista();
+    limpiarError();
+  }
+  function marcar(i) {
+    const items = list.querySelectorAll('[role=option]');
+    if (!items.length) return;
+    activo = (i + items.length) % items.length;
+    items.forEach((li, k) => li.setAttribute('aria-selected', String(k === activo)));
+    input.setAttribute('aria-activedescendant', items[activo].id);
+    items[activo].scrollIntoView({ block: 'nearest' });
+  }
+
+  input.addEventListener('focus', abrirLista);
+  input.addEventListener('input', () => { state.estudiante = ''; abrirLista(); });
+  input.addEventListener('blur', () => setTimeout(cerrarLista, 120));
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) abrirLista(); marcar(activo + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); marcar(activo - 1); }
+    else if (e.key === 'Enter' && !list.hidden && activo >= 0) { e.preventDefault(); escoger(visibles[activo]); }
+    else if (e.key === 'Escape') cerrarLista();
+  });
+
+  // ---------- Envío ----------
+  function error(msg, campo) {
+    $('formError').textContent = msg;
+    if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
+  }
+  function limpiarError() { $('formError').textContent = ''; }
+  ['nombre', 'apellidos', 'telefono'].forEach((id) =>
+    $(id).addEventListener('input', () => { $(id).removeAttribute('aria-invalid'); limpiarError(); }));
+
+  $('ballot').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    limpiarError();
+    const datos = {
+      proveedor: state.elegida,
+      estudiante: state.estudiante,
+      nombre: $('nombre').value.trim(),
+      apellidos: $('apellidos').value.trim(),
+      telefono: $('telefono').value.replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''),
+    };
+    if (!datos.proveedor) { error('Primero elija una propuesta.'); $('propuestas').scrollIntoView(); return; }
+    if (!datos.estudiante) return error('Elija el nombre del estudiante de la lista.', input);
+    if (datos.nombre.length < 2) return error('Escriba su nombre.', $('nombre'));
+    if (datos.apellidos.length < 2) return error('Escriba sus apellidos.', $('apellidos'));
+    if (!/^9\d{8}$/.test(datos.telefono)) return error('El celular debe tener 9 dígitos y empezar con 9.', $('telefono'));
+
+    const btn = $('submit');
+    btn.disabled = true;
+    btn.textContent = 'Enviando…';
+    try {
+      const r = await fetch('/api/votar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.mensaje || 'No se pudo registrar el voto.');
+      mostrarListo(datos, j);
+      $('ballot').reset();
+      state.estudiante = '';
+      btn.textContent = 'Enviar mi voto';
+      btn.disabled = false;
+    } catch (err) {
+      error(err.message || 'No se pudo registrar el voto. Intente de nuevo.');
+      btn.textContent = 'Enviar mi voto';
+      btn.disabled = false;
+    }
+  });
+
+  function mostrarListo(datos, r) {
+    $('doneMsg').textContent = r.mensaje;
+    $('doneStudent').textContent = datos.estudiante;
+    $('doneChoice').textContent = datos.proveedor;
+    $('done').hidden = false;
+    $('sticky').hidden = true;
+    $('doneClose').focus();
+  }
+  $('doneClose').addEventListener('click', () => { $('done').hidden = true; window.scrollTo({ top: 0 }); });
+})();

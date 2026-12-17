@@ -1,0 +1,10 @@
+{
+  "name": "promo2027-votacion",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Votación del proveedor de la Fiesta de Promoción 2027",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "engines": { "node": ">=18" }
+}

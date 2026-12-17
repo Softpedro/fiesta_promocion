@@ -1,0 +1,56 @@
+[
+  {
+    "id": "amazing",
+    "nombre": "Amazing Catering Eventos",
+    "precio": 238.5,
+    "nota": "Con local Quinta Díaz y bajona",
+    "destaca": [
+      "El precio más bajo",
+      "Único que incluye Apdayc",
+      "Torta real de graduados",
+      "1,000 bocaditos salados + 480 dulces para jóvenes",
+      "Toldo, personal de baños y control de ingreso"
+    ],
+    "considerar": ["Bajona aparte (+ S/ 8.50)"]
+  },
+  {
+    "id": "bon-gourmet",
+    "nombre": "Bon Gourmet (Montonero)",
+    "precio": 320,
+    "nota": "Con local Montonero, bajona incluida",
+    "destaca": [
+      "Bajona incluida",
+      "6 bartenders",
+      "5 rondas de bocaditos para adultos",
+      "Pantallas LED de mayor tamaño"
+    ],
+    "considerar": ["Insumos de la barra de jóvenes aparte", "Apdayc aparte"]
+  },
+  {
+    "id": "denis-calvo",
+    "nombre": "Denis Calvo",
+    "precio": 354.5,
+    "nota": "Con local Quinta Díaz y bajona",
+    "destaca": [
+      "6 cupos liberados",
+      "Sonido e iluminación más detallados (4 line array RCF)",
+      "Mesa de calientes hasta la 1 a.m."
+    ],
+    "considerar": ["Bajona aparte (+ S/ 12)", "Apdayc aparte"]
+  },
+  {
+    "id": "randal-concha",
+    "nombre": "Randal Concha Event Designer",
+    "precio": 432.5,
+    "nota": "Con Club del Odontólogo y bajona",
+    "destaca": [
+      "Barra libre de adultos con 100 cervezas",
+      "Pre-cóctel con bocaditos",
+      "Store de 80 souvenirs",
+      "5 de seguridad · ambulancia · taxi seguro",
+      "Degustación del plato de fondo",
+      "Bajona incluida"
+    ],
+    "considerar": ["Apdayc aparte", "2 cupos liberados", "Sin vino por mesa"]
+  }
+]

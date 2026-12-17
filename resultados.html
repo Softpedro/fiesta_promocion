@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Resultados · Promoción 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/resultados.css">
+</head>
+<body class="res">
+
+<header class="res__top">
+  <p class="kicker">Promoción 2027 · Comité</p>
+  <h1>Resultados <em>en vivo</em></h1>
+</header>
+
+<main class="res__main">
+  <form class="res__lock" id="lock">
+    <label for="clave">Clave del comité</label>
+    <div class="res__lockrow">
+      <input id="clave" type="password" autocomplete="current-password" required>
+      <button class="btn btn--light" type="submit">Ver resultados</button>
+    </div>
+    <p class="form-error" id="lockError" role="alert"></p>
+  </form>
+
+  <div id="panel" hidden>
+    <section class="res__summary">
+      <div class="ring" role="img" id="ringLabel">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" class="ring__bg"></circle>
+          <circle cx="60" cy="60" r="52" class="ring__fg" id="ring"></circle>
+        </svg>
+        <div class="ring__txt"><b id="pct">0%</b><span>participación</span></div>
+      </div>
+      <dl class="stats">
+        <div><dt>Votos válidos</dt><dd id="validos">0</dd></div>
+        <div><dt>Sin votar</dt><dd id="pendientes">0</dd></div>
+        <div><dt>Repetidos (no cuentan)</dt><dd id="repetidos">0</dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2 class="res__h2">Votos por propuesta</h2>
+      <ol class="bars" id="bars"></ol>
+      <p class="res__foot"><span id="actualizado"></span> · se actualiza cada 30 segundos</p>
+    </section>
+  </div>
+</main>
+
+<script src="/assets/resultados.js" defer></script>
+</body>
+</html>
