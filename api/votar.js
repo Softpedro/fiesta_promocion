@@ -7,7 +7,8 @@ const MENSAJES = {
   bloqueado: 'Hubo demasiados intentos con un DNI incorrecto para este estudiante. Espere 15 minutos o comuníquese con el comité.',
 };
 
-// Registra o cambia el voto de un estudiante, validando su DNI. Guarda quién votó (solo para el comité).
+// Registra o cambia el voto de un estudiante, validando su DNI. Guarda quién votó
+// (el nombre del apoderado sale en resultados; el celular solo lo ve el comité).
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -33,8 +34,8 @@ module.exports = async (req, res) => {
 
   if (estudiante.length < 2) return res.status(400).json({ ok: false, mensaje: MENSAJES.estudiante });
   if (!/^\d{8}$/.test(dni)) return res.status(400).json({ ok: false, mensaje: 'El DNI debe tener 8 dígitos.' });
-  if (nombre.length < 2) return res.status(400).json({ ok: false, mensaje: 'Escriba su nombre.' });
-  if (apellidos.length < 2) return res.status(400).json({ ok: false, mensaje: 'Escriba sus apellidos.' });
+  if (nombre.length < 2) return res.status(400).json({ ok: false, mensaje: 'Escriba el nombre del apoderado(a).' });
+  if (apellidos.length < 2) return res.status(400).json({ ok: false, mensaje: 'Escriba los apellidos del apoderado(a).' });
   if (!/^9\d{8}$/.test(telefono)) return res.status(400).json({ ok: false, mensaje: 'El celular debe tener 9 dígitos y empezar con 9.' });
   if (!propuestas.some((p) => p.nombre === proveedor)) return res.status(400).json({ ok: false, mensaje: 'Elija una propuesta.' });
 

@@ -176,8 +176,8 @@
     if (!datos.proveedor) { error('Primero elija una propuesta.'); $('propuestas').scrollIntoView(); return; }
     if (!datos.estudiante) return error('Elija el nombre del estudiante de la lista.', input);
     if (!/^\d{8}$/.test(datos.dni)) return error('El DNI del estudiante debe tener 8 dígitos.', $('dni'));
-    if (datos.nombre.length < 2) return error('Escriba su nombre.', $('nombre'));
-    if (datos.apellidos.length < 2) return error('Escriba sus apellidos.', $('apellidos'));
+    if (datos.nombre.length < 2) return error('Escriba el nombre del apoderado(a).', $('nombre'));
+    if (datos.apellidos.length < 2) return error('Escriba los apellidos del apoderado(a).', $('apellidos'));
     if (!/^9\d{8}$/.test(datos.telefono)) return error('El celular debe tener 9 dígitos y empezar con 9.', $('telefono'));
 
     const btn = $('submit');

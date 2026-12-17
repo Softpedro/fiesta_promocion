@@ -47,10 +47,10 @@
 
     <section class="res__who">
       <h2 class="res__h2">¿Quiénes ya votaron?</h2>
-      <p class="res__note">Busque a su hijo o hija para confirmar que su voto quedó registrado con la propuesta correcta.
+      <p class="res__note">Busque a su hijo o hija para confirmar que su voto quedó registrado con la propuesta correcta y a su nombre.
         Si aparece un voto que su familia no hizo, avise al comité.</p>
       <div class="res__tools">
-        <input id="buscar" type="search" placeholder="Buscar estudiante o propuesta…" aria-label="Buscar estudiante o propuesta" autocomplete="off">
+        <input id="buscar" type="search" placeholder="Buscar estudiante, apoderado o propuesta…" aria-label="Buscar estudiante, apoderado o propuesta" autocomplete="off">
         <div class="res__filters" role="group" aria-label="Filtrar">
           <button type="button" class="chip is-on" data-f="todos" aria-pressed="true">Todos</button>
           <button type="button" class="chip" data-f="si" aria-pressed="false">Votaron</button>
@@ -62,6 +62,18 @@
     </section>
   </div>
 </main>
+
+<dialog class="det" id="detalle" aria-labelledby="detalleTitulo">
+  <div class="det__head">
+    <div>
+      <p class="det__kicker">Votaron por</p>
+      <h2 id="detalleTitulo"></h2>
+      <p class="det__count" id="detalleCuenta"></p>
+    </div>
+    <button class="det__close" type="button" id="detalleCerrar" aria-label="Cerrar">✕</button>
+  </div>
+  <ol class="det__list" id="detalleLista"></ol>
+</dialog>
 
 <script src="/assets/resultados.js" defer></script>
 </body>

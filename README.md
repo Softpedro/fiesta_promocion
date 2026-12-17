@@ -3,17 +3,18 @@
 Web para que cada familia vote por el proveedor de la fiesta.
 
 - `/` → propuestas + boleta de votación
-- `/resultados.html` → resultados en vivo, públicos: votos por propuesta, participación y la
-  elección de cada estudiante (como en la encuesta del grupo)
+- `/resultados.html` → resultados en vivo, públicos: votos por propuesta, participación y, por
+  estudiante, su elección y qué apoderado(a) votó. Tocando una propuesta se ve quiénes votaron por ella.
 
 **Reglas**
-- La familia busca al estudiante en la lista, escribe **su DNI** y los datos de quien vota
+- La familia busca al estudiante en la lista, escribe **su DNI** y los datos del apoderado(a)
   (nombre, apellidos y celular). Si el DNI coincide, el voto se registra.
 - Un voto por estudiante. Si vuelven a votar con el DNI correcto, el voto **se cambia**
   (cuenta el último) mientras la votación esté abierta.
 - Tras **5 DNI incorrectos** para un mismo estudiante, se bloquea 15 minutos (evita que alguien
   adivine DNIs probando números).
-- El DNI y los datos de quien vota nunca se muestran en la web: solo el comité los ve en Supabase.
+- El nombre del apoderado(a) sale en los resultados. El DNI y el celular nunca se muestran en la web:
+  solo el comité los ve en Supabase.
 
 ## Estructura
 

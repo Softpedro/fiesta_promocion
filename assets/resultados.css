@@ -55,3 +55,28 @@ body.res::before { background-image: radial-gradient(rgba(214,169,85,.07) 1px, t
 .who__rep { color: #F2A48F; }
 .who__item.is-done .who__name { color: var(--paper); }
 .who__item.is-done .who__mark { color: var(--gold); }
+
+/* Barras como botón para abrir el detalle */
+.bar__btn { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 14px; }
+.bar__btn:disabled { cursor: default; }
+.bar__btn:not(:disabled):hover .bar__track { outline: 2px solid #3A4456; }
+.bar__btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.bar__more { display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--gold); }
+
+/* Quién votó, en la lista */
+.who__by { font-size: 12.5px; color: #AEB6C3; }
+
+/* Modal de detalle */
+.det { width: min(560px, calc(100% - 32px)); max-height: min(80vh, 720px); padding: 0; border: 0; border-radius: 22px; background: #1F2633; color: var(--paper); box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.det::backdrop { background: rgba(10,13,20,.7); backdrop-filter: blur(3px); }
+.det__head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 22px 22px 14px; background: #1F2633; border-bottom: 1px solid #2A3242; }
+.det__kicker { margin: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.det h2 { margin: 4px 0 2px; font-family: var(--serif); font-weight: 400; font-size: 26px; line-height: 1.15; }
+.det__count { margin: 0; color: #AEB6C3; font-size: 14px; }
+.det__close { flex: none; width: 40px; height: 40px; border: 0; border-radius: 999px; background: #2A3242; color: var(--paper); font-size: 16px; cursor: pointer; }
+.det__list { list-style: none; margin: 0; padding: 10px 22px 22px; }
+.det__item { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-bottom: 1px solid #2A3242; }
+.det__item:last-child { border-bottom: 0; }
+.det__name { font-weight: 600; font-size: 15px; }
+.det__who { font-size: 13px; color: #AEB6C3; }
+.det__empty { padding: 16px 0; color: #AEB6C3; }

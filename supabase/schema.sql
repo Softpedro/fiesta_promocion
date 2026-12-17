@@ -47,7 +47,7 @@ create table if not exists public.votos (
   proveedor   text not null,
   vigente     boolean not null
 );
--- Quién votó (solo lo ve el comité en Supabase; nunca sale en la web)
+-- Quién votó: el apoderado(a). Su nombre sale en los resultados; el celular solo lo ve el comité.
 alter table public.votos add column if not exists nombre    text;
 alter table public.votos add column if not exists apellidos text;
 alter table public.votos add column if not exists telefono  text;
@@ -142,7 +142,8 @@ begin
 end;
 $$;
 
--- Resumen público: totales y la elección de cada estudiante (nunca el DNI)
+-- Resumen público: totales y, por estudiante, su elección, quién votó y cuándo.
+-- Nunca incluye el DNI ni el celular.
 create or replace function public.resumen_votacion()
 returns json
 language sql
@@ -154,7 +155,11 @@ as $$
     'validos',  count(*) filter (where vigente),
     'cambios',  count(*) filter (where not vigente),
     'votaron',  coalesce(
-      (select json_agg(json_build_object('estudiante', estudiante, 'proveedor', proveedor) order by estudiante)
+      (select json_agg(json_build_object(
+                'estudiante', estudiante,
+                'proveedor',  proveedor,
+                'apoderado',  nullif(btrim(concat_ws(' ', nombre, apellidos)), ''),
+                'hora',       creado_en) order by estudiante)
          from public.votos where vigente),
       '[]'::json),
     'por_proveedor', coalesce(
