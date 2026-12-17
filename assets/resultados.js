@@ -75,12 +75,23 @@
     const q = sinTildes($('buscar').value.trim());
     const ul = $('who');
     ul.textContent = '';
+    const pasa = {
+      todos: () => true,
+      si: (e) => e.voto,
+      no: (e) => !e.voto,
+      rep: (e) => e.repetidos > 0,
+    }[filtro];
     const visibles = estudiantes.filter((e) =>
-      (filtro === 'todos' || (filtro === 'si') === e.voto) && (!q || sinTildes(e.nombre).includes(q)));
+      pasa(e) && (!q || sinTildes(e.nombre + ' ' + (e.proveedor || '')).includes(q)));
     visibles.forEach((e) => {
       const li = el('li', 'who__item' + (e.voto ? ' is-done' : ''));
       li.appendChild(el('span', 'who__name', e.nombre));
-      li.appendChild(el('span', 'who__mark', e.voto ? '✓ Votó' : 'Falta'));
+      const info = el('span', 'who__info');
+      info.appendChild(el('span', 'who__mark', e.voto ? '✓ ' + (e.proveedor || 'Votó') : 'Falta'));
+      if (e.repetidos > 0) {
+        info.appendChild(el('span', 'who__rep', '⚠ ' + e.repetidos + (e.repetidos === 1 ? ' repetido' : ' repetidos')));
+      }
+      li.appendChild(info);
       ul.appendChild(li);
     });
     $('whoEmpty').hidden = visibles.length > 0 || !estudiantes.length;

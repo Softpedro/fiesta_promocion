@@ -34,11 +34,13 @@ const rpcSimulada = {
   },
   registrar_voto(p) {
     if (!estudiantes.includes(p.p_estudiante)) return { ok: false, motivo: 'estudiante' };
-    const intento = votos.filter((v) => v.estudiante === p.p_estudiante).length + 1;
+    const previos = votos.filter((v) => v.estudiante === p.p_estudiante);
+    const intento = previos.length + 1;
+    const valido = !previos.some((v) => v.valido);
     const voto = {
       id: votos.length + 1, creado_en: new Date().toISOString(), estudiante: p.p_estudiante,
       nombre: p.p_nombre, apellidos: p.p_apellidos, telefono: p.p_telefono,
-      proveedor: p.p_proveedor, intento, valido: intento === 1,
+      proveedor: p.p_proveedor, intento, valido,
     };
     votos.push(voto);
     console.log(`  voto #${voto.id}: ${voto.estudiante} → ${voto.proveedor}${voto.valido ? '' : '  (repetido, no cuenta)'}`);
@@ -48,7 +50,13 @@ const rpcSimulada = {
     const validos = votos.filter((v) => v.valido);
     const por_proveedor = {};
     validos.forEach((v) => { por_proveedor[v.proveedor] = (por_proveedor[v.proveedor] || 0) + 1; });
-    return { total: estudiantes.length, validos: validos.length, votaron: validos.map((v) => v.estudiante).sort(), repetidos: votos.length - validos.length, por_proveedor };
+    const por = {};
+    votos.forEach((v) => {
+      const e = (por[v.estudiante] ||= { estudiante: v.estudiante, proveedor: null, repetidos: 0 });
+      if (v.valido) e.proveedor = v.proveedor; else e.repetidos += 1;
+    });
+    const votaron = Object.values(por).sort((a, b) => a.estudiante.localeCompare(b.estudiante, 'es'));
+    return { total: estudiantes.length, validos: validos.length, votaron, repetidos: votos.length - validos.length, por_proveedor };
   },
 };
 if (!tieneSupabase) {

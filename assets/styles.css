@@ -254,3 +254,5 @@ a { color: inherit; }
 .foot a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 .done__actions { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 button.link { background: none; border: 0; padding: 4px; color: var(--muted); font-family: var(--sans); cursor: pointer; text-decoration: underline; }
+.ballot__notice { margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--paper); color: var(--muted); font-size: 13px; line-height: 1.45; }
+.ballot__notice b { color: var(--ink); }

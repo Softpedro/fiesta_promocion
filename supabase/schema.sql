@@ -18,7 +18,7 @@ create table if not exists public.votos (
   telefono    text not null,
   proveedor   text not null,
   intento     int  not null,          -- 1 = primer voto de ese estudiante
-  valido      boolean not null        -- solo el primero cuenta
+  valido      boolean not null        -- solo cuenta uno por estudiante (el primero que llega)
 );
 
 create index if not exists votos_estudiante_idx on public.votos (estudiante);
@@ -68,6 +68,7 @@ set search_path = public
 as $$
 declare
   v_intento int;
+  v_valido  boolean;
 begin
   if not exists (select 1 from public.estudiantes where nombre = p_estudiante and activo) then
     return json_build_object('ok', false, 'motivo', 'estudiante');
@@ -76,19 +77,22 @@ begin
   -- Evita que dos votos simultáneos del mismo estudiante salgan ambos "válidos"
   perform pg_advisory_xact_lock(hashtext(p_estudiante));
 
-  select count(*) + 1 into v_intento
+  select count(*) + 1, not coalesce(bool_or(valido), false)
+    into v_intento, v_valido
   from public.votos
   where estudiante = p_estudiante;
 
+  -- Vale si el estudiante aún no tiene un voto válido (aunque se haya borrado uno antes).
   insert into public.votos (estudiante, nombre, apellidos, telefono, proveedor, intento, valido)
-  values (p_estudiante, p_nombre, p_apellidos, p_telefono, p_proveedor, v_intento, v_intento = 1);
+  values (p_estudiante, p_nombre, p_apellidos, p_telefono, p_proveedor, v_intento, v_valido);
 
-  return json_build_object('ok', true, 'intento', v_intento, 'valido', v_intento = 1);
+  return json_build_object('ok', true, 'intento', v_intento, 'valido', v_valido);
 end;
 $$;
 
 -- Resumen para la página pública de resultados.
--- Sin datos de los padres ni de qué votó cada familia: solo totales y qué alumnos ya tienen voto.
+-- Por alumno: la propuesta de su voto válido y cuántos intentos repetidos tiene.
+-- Nunca incluye datos de los padres (nombre, celular) ni la elección de los votos repetidos.
 create or replace function public.resumen_votacion()
 returns json
 language sql
@@ -100,8 +104,15 @@ as $$
     'validos',   count(*) filter (where valido),
     'repetidos', count(*) filter (where not valido),
     'votaron',   coalesce(
-      (select json_agg(estudiante order by estudiante)
-         from public.votos where valido),
+      (select json_agg(json_build_object(
+                'estudiante', estudiante,
+                'proveedor',  proveedor,
+                'repetidos',  repetidos) order by estudiante)
+         from (select estudiante,
+                      max(proveedor) filter (where valido) as proveedor,
+                      count(*) filter (where not valido)  as repetidos
+                 from public.votos
+                group by estudiante) t),
       '[]'::json),
     'por_proveedor', coalesce(
       (select json_object_agg(proveedor, n)

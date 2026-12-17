@@ -3,8 +3,8 @@
 Web para que cada familia vote por el proveedor de la fiesta.
 
 - `/` → propuestas + boleta de votación
-- `/resultados.html` → resultados en vivo, públicos: votos por propuesta, participación y
-  qué alumnos ya votaron (sin mostrar por quién votó cada familia)
+- `/resultados.html` → resultados en vivo, públicos: votos por propuesta, participación y, por
+  alumno, su elección y si tiene votos repetidos (sin datos de los padres)
 
 **Reglas:** un voto válido por estudiante (el primero que llega). Si votan de nuevo por el mismo
 estudiante, el voto se guarda marcado como repetido (`valido = false`) y no se cuenta.
