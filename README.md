@@ -7,12 +7,13 @@ Web para que cada familia vote por el proveedor de la fiesta.
   elección de cada estudiante (como en la encuesta del grupo)
 
 **Reglas**
-- La familia busca al estudiante en la lista y escribe **su DNI**. Si el DNI coincide, el voto se registra.
+- La familia busca al estudiante en la lista, escribe **su DNI** y los datos de quien vota
+  (nombre, apellidos y celular). Si el DNI coincide, el voto se registra.
 - Un voto por estudiante. Si vuelven a votar con el DNI correcto, el voto **se cambia**
   (cuenta el último) mientras la votación esté abierta.
 - Tras **5 DNI incorrectos** para un mismo estudiante, se bloquea 15 minutos (evita que alguien
   adivine DNIs probando números).
-- El DNI nunca se muestra en la web ni en los resultados.
+- El DNI y los datos de quien vota nunca se muestran en la web: solo el comité los ve en Supabase.
 
 ## Estructura
 
@@ -63,7 +64,15 @@ La lista vive en Supabase, tabla **estudiantes** (`nombre`, `dni`, `activo`).
 
 ## Durante la votación
 - **Resultados:** `https://TU-SITIO.vercel.app/resultados.html` (se actualizan solos, hasta ~40 s de demora).
-- **Historial de votos y cambios:** Supabase → **Table Editor → votos** (`vigente = true` es el que cuenta).
+- **Quién votó** (Supabase → SQL Editor). `vigente = true` es el voto que cuenta; los demás son cambios:
+  ```sql
+  select estudiante, proveedor,
+         case when vigente then '✓ cuenta' else 'cambiado' end as estado,
+         nombre || ' ' || apellidos as quien_voto, telefono,
+         to_char(creado_en at time zone 'America/Lima', 'DD/MM HH24:MI') as hora
+  from votos order by estudiante, creado_en;
+  ```
+  También en **Table Editor → votos**, desde donde puedes exportar a CSV.
 - **Intentos con DNI incorrecto:** Table Editor → **intentos_fallidos**. Muchos intentos para un mismo
   estudiante pueden indicar que alguien intenta votar por él.
 - **Desbloquear a un estudiante antes de los 15 minutos:**

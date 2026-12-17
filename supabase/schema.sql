@@ -1,22 +1,23 @@
 -- Votación Promoción 2027 · ejecutar en Supabase → SQL Editor
 -- Se puede volver a ejecutar sin perder datos.
 --
--- Cómo funciona: la familia elige al estudiante de la lista y escribe su DNI.
--- Si el DNI coincide, se registra el voto. Si vuelven a votar con el DNI correcto,
+-- Cómo funciona: la familia elige al estudiante de la lista, escribe su DNI y los datos
+-- de quien vota (nombre, apellidos, celular). Si el DNI coincide, se registra el voto. Si vuelven a votar con el DNI correcto,
 -- el voto se CAMBIA (cuenta el último). Tras 5 DNI incorrectos para un mismo
 -- estudiante, se bloquea 15 minutos.
 
 -- ---------- Paso único: quitar la versión demo anterior ----------
--- La primera versión guardaba nombre/celular del padre en "votos". Si la tabla todavía
--- tiene esa forma, se elimina (eran votos de prueba). En la versión nueva no hace nada.
+-- La primera versión de "votos" tenía la columna "intento" (votos de prueba). Si la tabla
+-- todavía tiene esa forma, se elimina. En la versión actual no hace nada y no borra votos.
 do $$
 begin
   if exists (select 1 from information_schema.columns
-              where table_schema = 'public' and table_name = 'votos' and column_name = 'telefono') then
+              where table_schema = 'public' and table_name = 'votos' and column_name = 'intento') then
     drop table public.votos cascade;
   end if;
 end $$;
 drop function if exists public.registrar_voto(text, text, text, text, text);
+drop function if exists public.votar(text, text, text);
 
 -- ---------- Estudiantes ----------
 create table if not exists public.estudiantes (
@@ -46,6 +47,10 @@ create table if not exists public.votos (
   proveedor   text not null,
   vigente     boolean not null
 );
+-- Quién votó (solo lo ve el comité en Supabase; nunca sale en la web)
+alter table public.votos add column if not exists nombre    text;
+alter table public.votos add column if not exists apellidos text;
+alter table public.votos add column if not exists telefono  text;
 create index if not exists votos_estudiante_idx on public.votos (estudiante);
 create unique index if not exists votos_un_vigente_por_estudiante on public.votos (estudiante) where vigente;
 
@@ -78,7 +83,14 @@ as $$
 $$;
 
 -- Vota (o cambia el voto) si el DNI coincide con el del estudiante
-create or replace function public.votar(p_estudiante text, p_dni text, p_proveedor text)
+create or replace function public.votar(
+  p_estudiante text,
+  p_dni        text,
+  p_proveedor  text,
+  p_nombre     text,
+  p_apellidos  text,
+  p_telefono   text
+)
 returns json
 language plpgsql
 security definer
@@ -122,7 +134,8 @@ begin
 
   if v_anterior is distinct from p_proveedor then
     update public.votos set vigente = false where estudiante = p_estudiante and vigente;
-    insert into public.votos (estudiante, proveedor, vigente) values (p_estudiante, p_proveedor, true);
+    insert into public.votos (estudiante, proveedor, vigente, nombre, apellidos, telefono)
+    values (p_estudiante, p_proveedor, true, p_nombre, p_apellidos, p_telefono);
   end if;
 
   return json_build_object('ok', true, 'anterior', v_anterior, 'proveedor', p_proveedor);
@@ -155,8 +168,8 @@ as $$
 $$;
 
 revoke all on function public.listar_estudiantes() from public, anon, authenticated;
-revoke all on function public.votar(text, text, text) from public, anon, authenticated;
+revoke all on function public.votar(text, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.resumen_votacion() from public, anon, authenticated;
 grant execute on function public.listar_estudiantes() to service_role;
-grant execute on function public.votar(text, text, text) to service_role;
+grant execute on function public.votar(text, text, text, text, text, text) to service_role;
 grant execute on function public.resumen_votacion() to service_role;

@@ -47,8 +47,8 @@ const rpcSimulada = {
     const anterior = v ? v.proveedor : null;
     if (anterior !== p.p_proveedor) {
       if (v) v.vigente = false;
-      votos.push({ estudiante: e.nombre, proveedor: p.p_proveedor, vigente: true });
-      console.log(`  ${e.nombre} → ${p.p_proveedor}${anterior ? `  (cambió, antes: ${anterior})` : ''}`);
+      votos.push({ estudiante: e.nombre, proveedor: p.p_proveedor, vigente: true, nombre: p.p_nombre, apellidos: p.p_apellidos, telefono: p.p_telefono });
+      console.log(`  ${e.nombre} → ${p.p_proveedor}${anterior ? `  (cambió, antes: ${anterior})` : ''}  · votó ${p.p_nombre} ${p.p_apellidos} (${p.p_telefono})`);
     }
     return { ok: true, anterior, proveedor: p.p_proveedor };
   },
