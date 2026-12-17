@@ -11,6 +11,8 @@
   let estudiantes = [];
   let filtro = 'todos';
   let detalleAbierto = '';   // propuesta mostrada en el modal, para refrescarlo con cada actualización
+  let ultimo = null;         // últimos datos recibidos
+  let cerroAqui = false;     // el contador llegó a cero en esta página
 
   const horaCorta = (iso) => {
     if (!iso) return '';
@@ -19,6 +21,15 @@
       t.toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit' });
   };
   const quienVoto = (e) => [e.apoderado ? 'Votó ' + e.apoderado : '', horaCorta(e.hora)].filter(Boolean).join(' · ');
+
+  // Contador: al llegar a cero muestra el resultado final sin esperar la siguiente actualización
+  window.Cierre.cargar()
+    .then(() => window.Cierre.montar($('cuenta'), () => {
+      cerroAqui = true;
+      if (ultimo) pintar(ultimo);
+      setTimeout(cargar, 3000);
+    }))
+    .catch(() => {});
 
   cargar();
   setInterval(cargar, 30000);
@@ -38,8 +49,13 @@
   }
 
   function pintar(d) {
-    $('estado').textContent = d.abierta ? 'La votación está abierta.' : 'La votación está cerrada. Estos son los resultados finales.';
-    $('irVotar').hidden = !d.abierta;
+    ultimo = d;
+    const abierta = d.abierta && !cerroAqui;
+    $('titulo').innerHTML = abierta ? 'Así va <em>la votación</em>' : 'Resultado <em>final</em>';
+    // Cerrada: el recuadro del contador ya dice "La votación cerró" y la fecha
+    $('estado').textContent = abierta ? 'La votación está abierta.' : 'Estos son los resultados finales.';
+    $('irVotar').hidden = !abierta;
+    pintarGanador(d, abierta);
 
     const pct = d.total ? Math.round((d.validos * 100) / d.total) : 0;
     $('pct').textContent = pct + '%';
@@ -83,6 +99,31 @@
     estudiantes = d.estudiantes || [];
     pintarLista();
     if (detalleAbierto) pintarDetalle(detalleAbierto);
+  }
+
+  // ---------- Resultado final ----------
+  function pintarGanador(d, abierta) {
+    $('ganador').hidden = abierta;
+    if (abierta) return;
+    const max = Math.max(0, ...d.proveedores.map((p) => p.votos));
+    const primeros = d.proveedores.filter((p) => max > 0 && p.votos === max);
+    const pct = d.validos ? Math.round((max * 100) / d.validos) : 0;
+    const votos = (n) => n + (n === 1 ? ' voto' : ' votos');
+    $('ganador').classList.toggle('is-empate', primeros.length > 1);
+    if (!primeros.length) {
+      $('ganadorKicker').textContent = 'Resultado';
+      $('ganadorNombre').textContent = 'No se registraron votos';
+      $('ganadorDetalle').textContent = '';
+    } else if (primeros.length === 1) {
+      $('ganadorKicker').textContent = 'Propuesta ganadora';
+      $('ganadorNombre').textContent = primeros[0].nombre;
+      $('ganadorDetalle').textContent = votos(max) + ' de ' + d.validos + ' (' + pct + '%) · votaron ' + d.validos + ' de ' + d.total + ' estudiantes';
+    } else {
+      const nombres = primeros.map((p) => p.nombre);
+      $('ganadorKicker').textContent = 'Empate';
+      $('ganadorNombre').textContent = nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1];
+      $('ganadorDetalle').textContent = 'Con ' + votos(max) + ' cada una. La decisión final la toma el comité.';
+    }
   }
 
   // ---------- Detalle por propuesta (modal) ----------

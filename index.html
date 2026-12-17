@@ -21,9 +21,10 @@
     <p class="kicker">Fiesta de Promoción · 5to de secundaria</p>
     <h1>Elijamos juntos <em>la noche</em> de la Promo&nbsp;2027</h1>
     <p class="hero__lead">Cuatro propuestas, un voto por estudiante. Revisen cada una con calma y elijan la que prefieren para su hijo o hija.</p>
+    <div id="cuenta" hidden></div>
     <div class="hero__actions">
-      <a class="btn btn--light" href="#propuestas">Ver las propuestas</a>
-      <a class="link link--light" href="/resultados.html">Ver cómo va la votación →</a>
+      <a class="btn btn--light" href="#propuestas" id="heroBtn">Ver las propuestas</a>
+      <a class="link link--light" href="/resultados.html" id="heroLink">Ver cómo va la votación →</a>
     </div>
   </div>
   <div class="hero__year" aria-hidden="true">2027</div>
@@ -49,8 +50,15 @@
       <span class="step">02</span>
       <div>
         <h2>Su voto</h2>
-        <p>Un voto por estudiante. Si se equivocó, puede volver a votar con el mismo DNI: cuenta el último voto.</p>
+        <p id="votarIntro">Un voto por estudiante. Si se equivocó, puede volver a votar con el mismo DNI hasta el cierre: cuenta el último voto.</p>
       </div>
+    </div>
+
+    <div class="cerrado" id="cerrado" hidden>
+      <p class="cerrado__kicker">Votación cerrada</p>
+      <h3>Gracias por participar</h3>
+      <p id="cerradoTexto">Ya no se reciben votos.</p>
+      <a class="btn btn--dark" href="/resultados.html">Ver el resultado final</a>
     </div>
 
     <form class="ballot" id="ballot" novalidate>
@@ -68,10 +76,10 @@
         <small class="field__hint" id="studentHint">Elíjalo de la lista.</small>
       </div>
 
-      <div class="field">
+      <div class="field" id="dniCampo" hidden>
         <label for="dni">DNI del estudiante</label>
         <input id="dni" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 dígitos">
-        <small class="field__hint">Solo se usa para confirmar que es su familia. No se muestra a nadie.</small>
+        <p class="dni__nota"><svg class="dni__candado" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><b>Nadie verá este DNI.</b> No aparece en la página ni en los resultados. Solo se usa para confirmar que el voto es de la familia del estudiante y así evitar votos falsos.</p>
       </div>
 
       <div class="field-row">
@@ -122,6 +130,7 @@
   </div>
 </div>
 
+<script src="/assets/cierre.js" defer></script>
 <script src="/assets/app.js" defer></script>
 </body>
 </html>

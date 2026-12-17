@@ -256,3 +256,27 @@ a { color: inherit; }
 button.link { background: none; border: 0; padding: 4px; color: var(--muted); font-family: var(--sans); cursor: pointer; text-decoration: underline; }
 .ballot__notice { margin: 4px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--paper); color: var(--muted); font-size: 13px; line-height: 1.45; }
 .ballot__notice b { color: var(--ink); }
+
+/* ---------- Contador hasta el cierre (sobre fondo oscuro) ---------- */
+.cuenta { margin: 0 0 32px; }
+.cuenta__titulo { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.cuenta__reloj { display: flex; flex-wrap: wrap; gap: 8px; }
+.cuenta__celda { min-width: 72px; padding: 10px 12px 8px; border-radius: 14px; background: rgba(243,238,229,.08); border: 1px solid rgba(243,238,229,.14); text-align: center; }
+.cuenta__celda b { display: block; font-family: var(--serif); font-weight: 600; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--paper); }
+.cuenta__celda span { display: block; margin-top: 4px; font-size: 11.5px; letter-spacing: .06em; color: #AEB6C3; }
+.cuenta__fecha { margin: 10px 0 0; font-size: 14px; color: #C9CFD9; }
+.cuenta.is-urgente .cuenta__titulo { color: #F2A48F; }
+.cuenta.is-urgente .cuenta__celda { background: rgba(180,68,42,.22); border-color: rgba(242,164,143,.4); }
+.cuenta.is-cerrada .cuenta__titulo { color: #F2A48F; font-size: 14px; }
+.cuenta.is-cerrada .cuenta__fecha { margin-top: 0; }
+
+/* ---------- Votación cerrada ---------- */
+.cerrado { padding: 36px 24px; border-radius: 26px; background: var(--card); text-align: center; box-shadow: 0 1px 0 rgba(22,27,38,.06), 0 24px 48px -30px rgba(22,27,38,.4); }
+.cerrado__kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--stamp); }
+.cerrado h3 { margin: 6px 0 8px; font-family: var(--serif); font-weight: 400; font-size: 28px; }
+.cerrado p { color: var(--muted); }
+.is-cerrada #ballot, .is-cerrada .ticket__pick, .is-cerrada .sticky { display: none !important; }
+.field__hint--aviso { color: var(--stamp); font-weight: 600; }
+.dni__nota { margin: 2px 0 0; padding: 10px 12px; border-radius: 10px; background: #EAF2EC; color: #2F4F3E; font-size: 13px; line-height: 1.45; }
+.dni__nota b { color: var(--ok); }
+.dni__candado { width: 13px; height: 13px; margin: 0 5px -1px 0; fill: var(--ok); color: var(--ok); vertical-align: baseline; }

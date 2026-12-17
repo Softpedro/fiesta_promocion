@@ -16,8 +16,9 @@
 
 <header class="res__top">
   <p class="kicker">Promoción 2027 · Fiesta de Promoción</p>
-  <h1>Así va <em>la votación</em></h1>
+  <h1 id="titulo">Así va <em>la votación</em></h1>
   <p class="res__state" id="estado"></p>
+  <div id="cuenta" hidden></div>
   <a class="btn btn--light btn--small" href="/#votar" id="irVotar">Ir a votar</a>
 </header>
 
@@ -25,6 +26,12 @@
   <p class="form-error" id="loadError" role="alert"></p>
 
   <div id="panel" hidden>
+    <section class="ganador" id="ganador" hidden aria-live="polite">
+      <p class="ganador__kicker" id="ganadorKicker"></p>
+      <h2 id="ganadorNombre"></h2>
+      <p class="ganador__detalle" id="ganadorDetalle"></p>
+    </section>
+
     <section class="res__summary">
       <div class="ring" role="img" id="ringLabel">
         <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -75,6 +82,7 @@
   <ol class="det__list" id="detalleLista"></ol>
 </dialog>
 
+<script src="/assets/cierre.js" defer></script>
 <script src="/assets/resultados.js" defer></script>
 </body>
 </html>

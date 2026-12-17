@@ -25,6 +25,7 @@ config/propuestas.json        las 4 propuestas (textos y precios)
 api/estudiantes.js            lista de estudiantes para el buscador (servidor)
 api/votar.js                  registra o cambia un voto, validando el DNI (servidor)
 api/resultados.js             resumen público para la página de resultados (servidor)
+api/estado.js                 hora de cierre y hora del servidor, para el contador (servidor)
 supabase/schema.sql           tablas y funciones de la base de datos
 ```
 
@@ -44,8 +45,11 @@ La lista vive en Supabase, tabla **estudiantes** (`nombre`, `dni`, `activo`).
 - **Cargar:** Table Editor → estudiantes → **Insert → Import data from CSV** (columnas `nombre`, `dni`),
   o por SQL: `insert into estudiantes (nombre, dni) values ('APELLIDOS, NOMBRES', '12345678'), (...);`
 - **Corregir un DNI:** `update estudiantes set dni = '12345678' where nombre = 'APELLIDOS, NOMBRES';`
-- El DNI debe tener 8 dígitos y no puede repetirse. Un estudiante sin DNI no puede votar
-  (la página pide avisar al comité).
+- El DNI debe tener 8 dígitos y no puede repetirse.
+- **Estudiante sin DNI:** la boleta no pide DNI y el voto pasa, pero **solo una vez** (el primer voto
+  queda fijo, porque sin DNI no se puede confirmar quién vota). Para corregirlo, el comité borra ese voto
+  y la familia vuelve a votar: `delete from votos where estudiante = 'APELLIDOS, NOMBRES';`
+  Si luego se registra su DNI, el estudiante pasa a votar con DNI como los demás.
 - **Corregir un nombre** es seguro: sus votos se actualizan solos. **Quitar a alguien:** `activo = false`.
 - Los nombres no pueden tener espacios al inicio o al final, ni dobles espacios.
 - Los DNI son datos personales de menores: no los subas a GitHub ni los compartas.
@@ -78,7 +82,14 @@ La lista vive en Supabase, tabla **estudiantes** (`nombre`, `dni`, `activo`).
   estudiante pueden indicar que alguien intenta votar por él.
 - **Desbloquear a un estudiante antes de los 15 minutos:**
   `delete from intentos_fallidos where estudiante = 'APELLIDOS, NOMBRES';`
-- **Cerrar la votación:** en Vercel cambia `VOTACION_ABIERTA` a `false` y haz Redeploy.
+- **Cierre automático:** la votación cierra sola el **sábado 19/12/2026 a las 8:00 a.m. (hora de Perú)**.
+  Ambas páginas muestran un contador; al llegar a cero la boleta desaparece y los resultados pasan a
+  "Resultado final" con la propuesta ganadora (o "Empate", si dos o más tienen los mismos votos).
+  La base de datos rechaza cualquier voto posterior, aunque la página siga abierta o el celular tenga otra hora.
+- **Cambiar o extender el cierre** (SQL Editor, efecto inmediato, sin Redeploy):
+  `update ajustes set cierre = '2026-12-20 20:00:00-05';`   (`-05` = hora de Perú)
+- **Cerrar antes de tiempo:** en Vercel cambia `VOTACION_ABIERTA` a `false` y haz Redeploy
+  (o adelanta el cierre con el `update` de arriba).
 - **Borrar votos de prueba antes de empezar** (SQL Editor):
   `truncate table votos, intentos_fallidos restart identity;`
 
@@ -90,8 +101,9 @@ npm run dev
 Abre http://localhost:3000 (resultados en `/resultados.html`).
 
 - **Sin `.env`:** la base de datos se simula en memoria con 5 estudiantes de prueba
-  (DNI 70000001 … 70000005; la terminal los muestra).
+  (DNI 70000001 … 70000004; el 5 no tiene DNI, para probar ese caso; la terminal los muestra).
 - **Con `.env`** (copia `.env.example` y complétalo): usa tu Supabase real.
 - Otro puerto: `PORT=4000 npm run dev`.
+- Probar el cierre (solo sin `.env`): `CIERRE_PRUEBA="2026-12-17T18:30:00-05:00" npm run dev`.
 
 `dev-server.js` es solo para pruebas locales; Vercel no lo usa.

@@ -4,6 +4,9 @@ const propuestas = require('../config/propuestas.json');
 const MENSAJES = {
   estudiante: 'Elija al estudiante de la lista.',
   sin_dni: 'Este estudiante aún no tiene DNI registrado. Por favor avise al comité.',
+  falta_dni: 'Escriba el DNI del estudiante (8 dígitos).',
+  ya_voto: 'Este estudiante ya tiene un voto registrado. Si necesita cambiarlo, comuníquese con el comité.',
+  cerrada: 'La votación ya cerró. Puede ver el resultado final en la página de resultados.',
   bloqueado: 'Hubo demasiados intentos con un DNI incorrecto para este estudiante. Espere 15 minutos o comuníquese con el comité.',
 };
 
@@ -16,7 +19,7 @@ module.exports = async (req, res) => {
     return res.status(405).json({ ok: false, mensaje: 'Método no permitido.' });
   }
   if (String(process.env.VOTACION_ABIERTA).toLowerCase() === 'false') {
-    return res.status(403).json({ ok: false, mensaje: 'La votación está cerrada.' });
+    return res.status(403).json({ ok: false, cerrada: true, mensaje: MENSAJES.cerrada });
   }
 
   let body = req.body;
@@ -33,7 +36,8 @@ module.exports = async (req, res) => {
   if (telefono.length === 11 && telefono.startsWith('51')) telefono = telefono.slice(2);
 
   if (estudiante.length < 2) return res.status(400).json({ ok: false, mensaje: MENSAJES.estudiante });
-  if (!/^\d{8}$/.test(dni)) return res.status(400).json({ ok: false, mensaje: 'El DNI debe tener 8 dígitos.' });
+  // DNI vacío = estudiante sin DNI registrado; la base decide si se acepta.
+  if (dni && !/^\d{8}$/.test(dni)) return res.status(400).json({ ok: false, mensaje: 'El DNI debe tener 8 dígitos.' });
   if (nombre.length < 2) return res.status(400).json({ ok: false, mensaje: 'Escriba el nombre del apoderado(a).' });
   if (apellidos.length < 2) return res.status(400).json({ ok: false, mensaje: 'Escriba los apellidos del apoderado(a).' });
   if (!/^9\d{8}$/.test(telefono)) return res.status(400).json({ ok: false, mensaje: 'El celular debe tener 9 dígitos y empezar con 9.' });
@@ -57,6 +61,8 @@ module.exports = async (req, res) => {
             (quedan > 0 ? ` Le quedan ${quedan} ${quedan === 1 ? 'intento' : 'intentos'}.` : ' Espere 15 minutos para volver a intentar.'),
         });
       }
+      if (r.motivo === 'ya_voto') return res.status(409).json({ ok: false, mensaje: MENSAJES.ya_voto });
+      if (r.motivo === 'cerrada') return res.status(403).json({ ok: false, cerrada: true, mensaje: MENSAJES.cerrada });
       return res.status(r.motivo === 'bloqueado' ? 429 : 400).json({ ok: false, mensaje: MENSAJES[r.motivo] || MENSAJES.estudiante });
     }
 

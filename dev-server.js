@@ -26,16 +26,33 @@ if (tieneSupabase && process.env.SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_publis
 if (!process.env.VOTACION_ABIERTA) process.env.VOTACION_ABIERTA = 'true';
 
 // ---------- Supabase simulado (misma lógica que supabase/schema.sql) ----------
-const estudiantes = Array.from({ length: 5 }, (_, i) => ({ nombre: `Estudiante de prueba ${i + 1}`, dni: `7000000${i + 1}` }));
+// El 5 no tiene DNI registrado: se vota sin DNI y solo una vez.
+const estudiantes = Array.from({ length: 5 }, (_, i) => ({ nombre: `Estudiante de prueba ${i + 1}`, dni: i < 4 ? `7000000${i + 1}` : null }));
+// Hora de cierre simulada. Para probar el cierre: CIERRE_PRUEBA="2026-12-17T15:05:00-05:00" npm run dev
+const cierreSimulado = new Date(process.env.CIERRE_PRUEBA || '2026-12-19T08:00:00-05:00');
 const votos = [];
 const fallos = [];
 const rpcSimulada = {
   listar_estudiantes() {
     return estudiantes.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, 'es'));
   },
+  listar_boleta() {
+    return estudiantes.map((e) => ({ nombre: e.nombre, con_dni: Boolean(e.dni) })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  },
+  estado_votacion() {
+    return { cierre: cierreSimulado.toISOString(), ahora: new Date().toISOString() };
+  },
   votar(p) {
+    if (Date.now() >= cierreSimulado) return { ok: false, motivo: 'cerrada' };
     const e = estudiantes.find((x) => x.nombre === p.p_estudiante);
     if (!e) return { ok: false, motivo: 'estudiante' };
+    if (!e.dni) {
+      if (votos.some((x) => x.estudiante === e.nombre && x.vigente)) return { ok: false, motivo: 'ya_voto' };
+      votos.push({ estudiante: e.nombre, proveedor: p.p_proveedor, vigente: true, hora: new Date().toISOString(), nombre: p.p_nombre, apellidos: p.p_apellidos, telefono: p.p_telefono });
+      console.log(`  ${e.nombre} (sin DNI) → ${p.p_proveedor}  · votó ${p.p_nombre} ${p.p_apellidos}`);
+      return { ok: true, anterior: null, proveedor: p.p_proveedor };
+    }
+    if (!String(p.p_dni || '').trim()) return { ok: false, motivo: 'falta_dni' };
     const recientes = fallos.filter((f) => f.estudiante === e.nombre && Date.now() - f.t < 15 * 60e3).length;
     if (recientes >= 5) return { ok: false, motivo: 'bloqueado' };
     if (e.dni !== String(p.p_dni).trim()) {
@@ -57,6 +74,7 @@ const rpcSimulada = {
     const por_proveedor = {};
     vig.forEach((v) => { por_proveedor[v.proveedor] = (por_proveedor[v.proveedor] || 0) + 1; });
     return {
+      cierre: cierreSimulado.toISOString(),
       total: estudiantes.length, validos: vig.length, cambios: votos.length - vig.length,
       votaron: vig.map((v) => ({ estudiante: v.estudiante, proveedor: v.proveedor, apoderado: `${v.nombre} ${v.apellidos}`, hora: v.hora })), por_proveedor,
     };
@@ -73,6 +91,7 @@ const handlers = {
   '/api/votar': require('./api/votar'),
   '/api/resultados': require('./api/resultados'),
   '/api/estudiantes': require('./api/estudiantes'),
+  '/api/estado': require('./api/estado'),
 };
 
 function adaptarRespuesta(res) {
@@ -143,7 +162,8 @@ http.createServer(async (req, res) => {
     : 'Base de datos: SIMULADA en memoria (crea .env para usar Supabase real)');
   if (!tieneSupabase) {
     console.log('Estudiantes de prueba:');
-    estudiantes.forEach((e) => console.log(`  ${e.nombre}   DNI ${e.dni}`));
+    estudiantes.forEach((e) => console.log(`  ${e.nombre}   ${e.dni ? 'DNI ' + e.dni : 'sin DNI'}`));
+    console.log(`Cierre simulado: ${cierreSimulado.toLocaleString('es-PE', { timeZone: 'America/Lima' })}`);
   }
   console.log(`Votación abierta: ${process.env.VOTACION_ABIERTA}\n`);
 });

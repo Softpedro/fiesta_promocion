@@ -9,7 +9,8 @@
   const sinTildes = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const soles = (n) => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  const state = { propuestas: [], estudiantes: [], elegida: '', estudiante: '' };
+  // estudiantes: nombres. conDni: nombres con DNI registrado (a esos se les pide el DNI)
+  const state = { propuestas: [], estudiantes: [], conDni: new Set(), elegida: '', estudiante: '' };
 
   // ---------- Carga de datos ----------
   Promise.all([
@@ -18,7 +19,10 @@
   ])
     .then(([propuestas, estudiantes]) => {
       state.propuestas = propuestas;
-      state.estudiantes = (Array.isArray(estudiantes) ? estudiantes : []).slice().sort((a, b) => a.localeCompare(b, 'es'));
+      const lista = (Array.isArray(estudiantes) ? estudiantes : [])
+        .map((e) => (typeof e === 'string' ? { nombre: e, con_dni: true } : e));
+      state.estudiantes = lista.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, 'es'));
+      state.conDni = new Set(lista.filter((e) => e.con_dni).map((e) => e.nombre));
       pintarPropuestas();
       if (!state.estudiantes.length) $('studentHint').textContent = 'La lista de estudiantes aún no está cargada.';
     })
@@ -26,6 +30,24 @@
       $('tickets').textContent = '';
       $('tickets').appendChild(el('li', 'form-error', 'No se pudieron cargar las propuestas. Recargue la página.'));
     });
+
+  // ---------- Contador y cierre ----------
+  function cerrarVotacion() {
+    document.body.classList.add('is-cerrada');
+    $('cerrado').hidden = false;
+    $('sticky').hidden = true;
+    $('votarIntro').textContent = 'La votación terminó. Estas fueron las propuestas.';
+    if (window.Cierre.cierre) $('cerradoTexto').textContent = window.Cierre.conPunto('La votación cerró el ' + window.Cierre.fechaLarga(window.Cierre.cierre)) + ' Ya no se reciben votos.';
+    $('heroBtn').textContent = 'Ver el resultado final';
+    $('heroBtn').href = '/resultados.html';
+    $('heroLink').hidden = true;
+  }
+  window.Cierre.cargar()
+    .then(({ abierta }) => {
+      window.Cierre.montar($('cuenta'), cerrarVotacion);
+      if (!abierta) cerrarVotacion();
+    })
+    .catch(() => { /* sin contador: el servidor igual rechaza votos fuera de plazo */ });
 
   // ---------- Propuestas ----------
   function pintarPropuestas() {
@@ -78,6 +100,7 @@
   }
 
   function elegir(nombre) {
+    if (document.body.classList.contains('is-cerrada')) return;
     state.elegida = nombre;
     document.querySelectorAll('.ticket').forEach((t) => {
       const on = t.dataset.nombre === nombre;
@@ -123,8 +146,22 @@
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
   }
+  // El campo DNI solo aparece si el estudiante elegido tiene DNI registrado
+  function mostrarDni() {
+    const pide = Boolean(state.estudiante) && state.conDni.has(state.estudiante);
+    $('dniCampo').hidden = !pide;
+    const sinDni = Boolean(state.estudiante) && !pide;
+    if (state.estudiantes.length) {
+      $('studentHint').textContent = sinDni
+        ? 'Revise bien su elección: para este estudiante el voto no se podrá cambiar después de enviarlo.'
+        : 'Elíjalo de la lista.';
+    }
+    $('studentHint').classList.toggle('field__hint--aviso', sinDni);
+    if (!pide) { $('dni').value = ''; $('dni').removeAttribute('aria-invalid'); }
+  }
   function escoger(n) {
     state.estudiante = n;
+    mostrarDni();
     input.value = n;
     input.removeAttribute('aria-invalid');
     cerrarLista();
@@ -140,7 +177,7 @@
   }
 
   input.addEventListener('focus', abrirLista);
-  input.addEventListener('input', () => { state.estudiante = ''; abrirLista(); });
+  input.addEventListener('input', () => { state.estudiante = ''; mostrarDni(); abrirLista(); });
   input.addEventListener('blur', () => setTimeout(cerrarLista, 120));
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) abrirLista(); marcar(activo + 1); }
@@ -175,7 +212,7 @@
     };
     if (!datos.proveedor) { error('Primero elija una propuesta.'); $('propuestas').scrollIntoView(); return; }
     if (!datos.estudiante) return error('Elija el nombre del estudiante de la lista.', input);
-    if (!/^\d{8}$/.test(datos.dni)) return error('El DNI del estudiante debe tener 8 dígitos.', $('dni'));
+    if (state.conDni.has(datos.estudiante) && !/^\d{8}$/.test(datos.dni)) return error('El DNI del estudiante debe tener 8 dígitos.', $('dni'));
     if (datos.nombre.length < 2) return error('Escriba el nombre del apoderado(a).', $('nombre'));
     if (datos.apellidos.length < 2) return error('Escriba los apellidos del apoderado(a).', $('apellidos'));
     if (!/^9\d{8}$/.test(datos.telefono)) return error('El celular debe tener 9 dígitos y empezar con 9.', $('telefono'));
@@ -191,12 +228,14 @@
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) {
+        if (j.cerrada) { cerrarVotacion(); $('votar').scrollIntoView(); return; }
         if (/DNI/.test(j.mensaje || '')) $('dni').setAttribute('aria-invalid', 'true');
         throw new Error(j.mensaje || 'No se pudo registrar el voto.');
       }
       mostrarListo(datos, j);
       $('ballot').reset();
       state.estudiante = '';
+      mostrarDni();
       btn.textContent = 'Enviar mi voto';
       btn.disabled = false;
     } catch (err) {

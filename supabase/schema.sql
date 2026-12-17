@@ -4,7 +4,8 @@
 -- Cómo funciona: la familia elige al estudiante de la lista, escribe su DNI y los datos
 -- de quien vota (nombre, apellidos, celular). Si el DNI coincide, se registra el voto. Si vuelven a votar con el DNI correcto,
 -- el voto se CAMBIA (cuenta el último). Tras 5 DNI incorrectos para un mismo
--- estudiante, se bloquea 15 minutos.
+-- estudiante, se bloquea 15 minutos. Después de la hora de cierre (tabla "ajustes")
+-- no se aceptan más votos.
 
 -- ---------- Paso único: quitar la versión demo anterior ----------
 -- La primera versión de "votos" tenía la columna "intento" (votos de prueba). Si la tabla
@@ -62,11 +63,23 @@ create table if not exists public.intentos_fallidos (
 );
 create index if not exists intentos_fallidos_idx on public.intentos_fallidos (estudiante, creado_en);
 
+-- ---------- Ajustes: fecha y hora de cierre ----------
+-- Una sola fila. Después de "cierre" la base rechaza cualquier voto.
+-- Para extender el plazo (ejemplo):
+--   update public.ajustes set cierre = '2026-12-20 20:00:00-05';
+create table if not exists public.ajustes (
+  id      boolean primary key default true check (id),
+  cierre  timestamptz not null
+);
+insert into public.ajustes (cierre) values ('2026-12-19 08:00:00-05')   -- sábado 19/12, 8:00 a.m. hora de Perú
+on conflict (id) do nothing;
+
 -- Nadie lee ni escribe las tablas desde el navegador: solo la API de Vercel
 -- (con la secret key). Sin políticas = acceso público cerrado.
 alter table public.estudiantes enable row level security;
 alter table public.votos enable row level security;
 alter table public.intentos_fallidos enable row level security;
+alter table public.ajustes enable row level security;
 
 -- ---------- Funciones ----------
 
@@ -82,7 +95,21 @@ as $$
   where activo;
 $$;
 
--- Vota (o cambia el voto) si el DNI coincide con el del estudiante
+-- Lista para la boleta: nombre y si tiene DNI registrado (el DNI en sí nunca sale)
+create or replace function public.listar_boleta()
+returns json
+language sql
+security definer
+set search_path = public
+as $$
+  select coalesce(json_agg(json_build_object('nombre', nombre, 'con_dni', dni is not null) order by nombre), '[]'::json)
+  from public.estudiantes
+  where activo;
+$$;
+
+-- Vota (o cambia el voto) si el DNI coincide con el del estudiante.
+-- Estudiantes SIN DNI registrado: se vota sin DNI, pero solo una vez (el primer voto
+-- queda fijo; si hay que corregirlo, lo hace el comité en Supabase).
 create or replace function public.votar(
   p_estudiante text,
   p_dni        text,
@@ -103,18 +130,32 @@ declare
   c_max       constant int := 5;
   c_ventana   constant interval := interval '15 minutes';
 begin
+  -- Pasada la hora de cierre ya no se aceptan votos (la hora la pone la base, no el celular)
+  if exists (select 1 from public.ajustes where now() >= cierre) then
+    return json_build_object('ok', false, 'motivo', 'cerrada');
+  end if;
+
   select dni into v_dni
   from public.estudiantes
   where nombre = p_estudiante and activo;
   if not found then
     return json_build_object('ok', false, 'motivo', 'estudiante');
   end if;
-  if v_dni is null then
-    return json_build_object('ok', false, 'motivo', 'sin_dni');
-  end if;
-
   -- Evita que dos envíos simultáneos del mismo estudiante se pisen
   perform pg_advisory_xact_lock(hashtext(p_estudiante));
+
+  if v_dni is null then
+    if exists (select 1 from public.votos where estudiante = p_estudiante and vigente) then
+      return json_build_object('ok', false, 'motivo', 'ya_voto');
+    end if;
+    insert into public.votos (estudiante, proveedor, vigente, nombre, apellidos, telefono)
+    values (p_estudiante, p_proveedor, true, p_nombre, p_apellidos, p_telefono);
+    return json_build_object('ok', true, 'anterior', null, 'proveedor', p_proveedor);
+  end if;
+
+  if coalesce(btrim(p_dni), '') = '' then
+    return json_build_object('ok', false, 'motivo', 'falta_dni');
+  end if;
 
   select count(*) into v_fallos
   from public.intentos_fallidos
@@ -151,6 +192,7 @@ security definer
 set search_path = public
 as $$
   select json_build_object(
+    'cierre',   (select cierre from public.ajustes),
     'total',    (select count(*) from public.estudiantes where activo),
     'validos',  count(*) filter (where vigente),
     'cambios',  count(*) filter (where not vigente),
@@ -172,6 +214,20 @@ as $$
   from public.votos;
 $$;
 
+-- Hora de cierre y hora actual del servidor (para el contador de la página)
+create or replace function public.estado_votacion()
+returns json
+language sql
+security definer
+set search_path = public
+as $$
+  select json_build_object('cierre', (select cierre from public.ajustes), 'ahora', now());
+$$;
+
+revoke all on function public.estado_votacion() from public, anon, authenticated;
+grant execute on function public.estado_votacion() to service_role;
+revoke all on function public.listar_boleta() from public, anon, authenticated;
+grant execute on function public.listar_boleta() to service_role;
 revoke all on function public.listar_estudiantes() from public, anon, authenticated;
 revoke all on function public.votar(text, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.resumen_votacion() from public, anon, authenticated;
