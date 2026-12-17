@@ -3,11 +3,16 @@
 Web para que cada familia vote por el proveedor de la fiesta.
 
 - `/` → propuestas + boleta de votación
-- `/resultados.html` → resultados en vivo, públicos: votos por propuesta, participación y, por
-  alumno, su elección y si tiene votos repetidos (sin datos de los padres)
+- `/resultados.html` → resultados en vivo, públicos: votos por propuesta, participación y la
+  elección de cada estudiante (como en la encuesta del grupo)
 
-**Reglas:** un voto válido por estudiante (el primero que llega). Si votan de nuevo por el mismo
-estudiante, el voto se guarda marcado como repetido (`valido = false`) y no se cuenta.
+**Reglas**
+- La familia busca al estudiante en la lista y escribe **su DNI**. Si el DNI coincide, el voto se registra.
+- Un voto por estudiante. Si vuelven a votar con el DNI correcto, el voto **se cambia**
+  (cuenta el último) mientras la votación esté abierta.
+- Tras **5 DNI incorrectos** para un mismo estudiante, se bloquea 15 minutos (evita que alguien
+  adivine DNIs probando números).
+- El DNI nunca se muestra en la web ni en los resultados.
 
 ## Estructura
 
@@ -16,7 +21,7 @@ index.html, resultados.html   páginas
 assets/                       estilos y scripts del navegador
 config/propuestas.json        las 4 propuestas (textos y precios)
 api/estudiantes.js            lista de estudiantes para el buscador (servidor)
-api/votar.js                  registra un voto (servidor)
+api/votar.js                  registra o cambia un voto, validando el DNI (servidor)
 api/resultados.js             resumen público para la página de resultados (servidor)
 supabase/schema.sql           tablas y funciones de la base de datos
 ```
@@ -26,30 +31,24 @@ supabase/schema.sql           tablas y funciones de la base de datos
 ### 1. Supabase (base de datos)
 1. En https://supabase.com crea un proyecto nuevo (plan gratuito).
 2. Ve a **SQL Editor → New query**, pega todo `supabase/schema.sql` y presiona **Run**.
+   Se puede volver a ejecutar sin perder datos.
 3. En **Project Settings → API Keys** copia la **Project URL** y una **Secret key** (`sb_secret_…`;
    o la `service_role` de la pestaña *Legacy*). **No** la *Publishable key* (`sb_publishable_…`).
-   La service_role key es secreta: solo va en Vercel, nunca en el código ni en el chat.
+   La secret key solo va en Vercel y en tu `.env`, nunca en el código ni en el chat.
 
-### 2. Lista de estudiantes
-La lista vive en Supabase, tabla **estudiantes** (columnas `nombre` y `activo`).
+### 2. Estudiantes y DNI
+La lista vive en Supabase, tabla **estudiantes** (`nombre`, `dni`, `activo`).
 
-- **Cargarla de una vez:** Table Editor → estudiantes → **Insert → Import data from CSV**,
-  con un CSV de una sola columna llamada `nombre`.
-- **O por SQL:**
-  ```sql
-  insert into estudiantes (nombre) values
-    ('Apellidos Nombres 1'),
-    ('Apellidos Nombres 2');
-  ```
+- **Cargar:** Table Editor → estudiantes → **Insert → Import data from CSV** (columnas `nombre`, `dni`),
+  o por SQL: `insert into estudiantes (nombre, dni) values ('APELLIDOS, NOMBRES', '12345678'), (...);`
+- **Corregir un DNI:** `update estudiantes set dni = '12345678' where nombre = 'APELLIDOS, NOMBRES';`
+- El DNI debe tener 8 dígitos y no puede repetirse. Un estudiante sin DNI no puede votar
+  (la página pide avisar al comité).
+- **Corregir un nombre** es seguro: sus votos se actualizan solos. **Quitar a alguien:** `activo = false`.
 - Los nombres no pueden tener espacios al inicio o al final, ni dobles espacios.
-- **Corregir un nombre** después de abierta la votación es seguro: sus votos se actualizan solos.
-- **Quitar a alguien** de la lista y del total: pon `activo = false` (no se puede borrar si ya tiene votos).
-- En el sitio publicado los cambios se ven en máximo un minuto.
+- Los DNI son datos personales de menores: no los subas a GitHub ni los compartas.
 
-### 3. GitHub
-Sube esta carpeta a un repositorio nuevo (puede ser privado).
-
-### 4. Vercel
+### 3. Vercel
 1. En https://vercel.com → **Add New → Project** → importa el repositorio.
    Framework: **Other**. No hace falta comando de build.
 2. En **Environment Variables** agrega:
@@ -57,24 +56,21 @@ Sube esta carpeta a un repositorio nuevo (puede ser privado).
 | Variable | Valor |
 |---|---|
 | `SUPABASE_URL` | Project URL de Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | service_role key de Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | secret key de Supabase |
 | `VOTACION_ABIERTA` | `true` |
 
-3. **Deploy**. El enlace que da Vercel es el que se comparte con los padres.
+3. **Deploy**. Si cambias variables después, haz **Redeploy**.
 
 ## Durante la votación
-- **Resultados (públicos):** `https://TU-SITIO.vercel.app/resultados.html`. Se actualizan solos
-  (pueden tardar hasta ~40 s en reflejar un voto).
-- **Detalle de cada voto** (con nombre y celular): Supabase → **Table Editor → votos**.
-  Desde ahí puedes exportar a CSV.
-- **Votos repetidos:** filtra `valido = false`, o en SQL Editor:
-  ```sql
-  select estudiante, count(*) as intentos
-  from votos group by estudiante having count(*) > 1 order by intentos desc;
-  ```
-- **Cerrar la votación:** en Vercel cambia `VOTACION_ABIERTA` a `false` y vuelve a desplegar
-  (Deployments → ⋯ → Redeploy).
-- **Prueba antes de compartir:** vota una vez y luego borra esa fila en Supabase (Table Editor).
+- **Resultados:** `https://TU-SITIO.vercel.app/resultados.html` (se actualizan solos, hasta ~40 s de demora).
+- **Historial de votos y cambios:** Supabase → **Table Editor → votos** (`vigente = true` es el que cuenta).
+- **Intentos con DNI incorrecto:** Table Editor → **intentos_fallidos**. Muchos intentos para un mismo
+  estudiante pueden indicar que alguien intenta votar por él.
+- **Desbloquear a un estudiante antes de los 15 minutos:**
+  `delete from intentos_fallidos where estudiante = 'APELLIDOS, NOMBRES';`
+- **Cerrar la votación:** en Vercel cambia `VOTACION_ABIERTA` a `false` y haz Redeploy.
+- **Borrar votos de prueba antes de empezar** (SQL Editor):
+  `truncate table votos, intentos_fallidos restart identity;`
 
 ## Probar en tu computadora
 Solo necesitas Node 20.12 o más reciente. No hace falta `npm install` ni cuenta de Vercel.
@@ -83,8 +79,8 @@ npm run dev
 ```
 Abre http://localhost:3000 (resultados en `/resultados.html`).
 
-- **Sin `.env`:** la base de datos se simula en memoria (los votos se borran al detener el servidor)
-  con 5 "Estudiante de prueba".
+- **Sin `.env`:** la base de datos se simula en memoria con 5 estudiantes de prueba
+  (DNI 70000001 … 70000005; la terminal los muestra).
 - **Con `.env`** (copia `.env.example` y complétalo): usa tu Supabase real.
 - Otro puerto: `PORT=4000 npm run dev`.
 

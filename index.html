@@ -49,7 +49,7 @@
       <span class="step">02</span>
       <div>
         <h2>Su voto</h2>
-        <p>Solo se cuenta un voto por estudiante: el primero que se registre.</p>
+        <p>Un voto por estudiante. Si se equivocó, puede volver a votar con el mismo DNI: cuenta el último voto.</p>
       </div>
     </div>
 
@@ -68,24 +68,13 @@
         <small class="field__hint" id="studentHint">Elíjalo de la lista.</small>
       </div>
 
-      <div class="field-row">
-        <div class="field">
-          <label for="nombre">Su nombre</label>
-          <input id="nombre" type="text" autocomplete="given-name" maxlength="60">
-        </div>
-        <div class="field">
-          <label for="apellidos">Sus apellidos</label>
-          <input id="apellidos" type="text" autocomplete="family-name" maxlength="60">
-        </div>
-      </div>
-
       <div class="field">
-        <label for="telefono">Celular</label>
-        <input id="telefono" type="tel" inputmode="numeric" autocomplete="tel" maxlength="12" placeholder="9XX XXX XXX">
-        <small class="field__hint">Solo el comité lo verá, para validar el voto.</small>
+        <label for="dni">DNI del estudiante</label>
+        <input id="dni" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="8 dígitos">
+        <small class="field__hint">Solo se usa para confirmar que es su familia. No se muestra a nadie.</small>
       </div>
 
-      <p class="ballot__notice">Como en la encuesta del grupo, <b>su elección será visible</b> en la página de resultados junto al nombre del estudiante. Su nombre y celular solo los ve el comité.</p>
+      <p class="ballot__notice">Como en la encuesta del grupo, <b>su elección será visible</b> en la página de resultados junto al nombre del estudiante.</p>
       <p class="form-error" id="formError" role="alert"></p>
       <button class="btn btn--dark btn--block" type="submit" id="submit">Enviar mi voto</button>
     </form>
@@ -103,7 +92,7 @@
 
 <div class="done" id="done" hidden role="dialog" aria-modal="true" aria-labelledby="doneTitle">
   <div class="done__card">
-    <div class="done__stamp" aria-hidden="true">Voto<br>recibido</div>
+    <div class="done__stamp" aria-hidden="true" id="doneStamp">Voto<br>recibido</div>
     <h2 id="doneTitle">¡Gracias!</h2>
     <p id="doneMsg"></p>
     <dl class="done__summary">

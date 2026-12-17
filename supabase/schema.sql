@@ -1,5 +1,22 @@
 -- Votación Promoción 2027 · ejecutar en Supabase → SQL Editor
 -- Se puede volver a ejecutar sin perder datos.
+--
+-- Cómo funciona: la familia elige al estudiante de la lista y escribe su DNI.
+-- Si el DNI coincide, se registra el voto. Si vuelven a votar con el DNI correcto,
+-- el voto se CAMBIA (cuenta el último). Tras 5 DNI incorrectos para un mismo
+-- estudiante, se bloquea 15 minutos.
+
+-- ---------- Paso único: quitar la versión demo anterior ----------
+-- La primera versión guardaba nombre/celular del padre en "votos". Si la tabla todavía
+-- tiene esa forma, se elimina (eran votos de prueba). En la versión nueva no hace nada.
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'votos' and column_name = 'telefono') then
+    drop table public.votos cascade;
+  end if;
+end $$;
+drop function if exists public.registrar_voto(text, text, text, text, text);
 
 -- ---------- Estudiantes ----------
 create table if not exists public.estudiantes (
@@ -7,41 +24,48 @@ create table if not exists public.estudiantes (
   nombre  text not null unique check (nombre = btrim(regexp_replace(nombre, '\s+', ' ', 'g')) and nombre <> ''),
   activo  boolean not null default true   -- false = no aparece en la lista ni cuenta en el total
 );
-
--- ---------- Votos ----------
-create table if not exists public.votos (
-  id          bigserial primary key,
-  creado_en   timestamptz not null default now(),
-  estudiante  text not null,
-  nombre      text not null,
-  apellidos   text not null,
-  telefono    text not null,
-  proveedor   text not null,
-  intento     int  not null,          -- 1 = primer voto de ese estudiante
-  valido      boolean not null        -- solo cuenta uno por estudiante (el primero que llega)
-);
-
-create index if not exists votos_estudiante_idx on public.votos (estudiante);
-
--- Cada voto apunta a un estudiante de la tabla. Si corriges un nombre en "estudiantes",
--- sus votos se actualizan solos (on update cascade).
+-- DNI del estudiante (8 dígitos). Nunca sale de la base: solo se compara.
+alter table public.estudiantes add column if not exists dni text;
 do $$
 begin
-  if not exists (select 1 from pg_constraint where conname = 'votos_estudiante_fk') then
-    alter table public.votos
-      add constraint votos_estudiante_fk foreign key (estudiante)
-      references public.estudiantes (nombre) on update cascade on delete restrict;
+  if not exists (select 1 from pg_constraint where conname = 'estudiantes_dni_formato') then
+    alter table public.estudiantes add constraint estudiantes_dni_formato check (dni ~ '^[0-9]{8}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'estudiantes_dni_unico') then
+    alter table public.estudiantes add constraint estudiantes_dni_unico unique (dni);
   end if;
 end $$;
 
+-- ---------- Votos ----------
+-- Un registro por cada vez que una familia vota. "vigente" marca el voto que cuenta
+-- (el último); los anteriores quedan como historial de cambios.
+create table if not exists public.votos (
+  id          bigserial primary key,
+  creado_en   timestamptz not null default now(),
+  estudiante  text not null references public.estudiantes (nombre) on update cascade on delete restrict,
+  proveedor   text not null,
+  vigente     boolean not null
+);
+create index if not exists votos_estudiante_idx on public.votos (estudiante);
+create unique index if not exists votos_un_vigente_por_estudiante on public.votos (estudiante) where vigente;
+
+-- ---------- Intentos con DNI incorrecto ----------
+create table if not exists public.intentos_fallidos (
+  id          bigserial primary key,
+  creado_en   timestamptz not null default now(),
+  estudiante  text not null references public.estudiantes (nombre) on update cascade on delete cascade
+);
+create index if not exists intentos_fallidos_idx on public.intentos_fallidos (estudiante, creado_en);
+
 -- Nadie lee ni escribe las tablas desde el navegador: solo la API de Vercel
--- (con la service role key). Sin políticas = acceso público cerrado.
+-- (con la secret key). Sin políticas = acceso público cerrado.
 alter table public.estudiantes enable row level security;
 alter table public.votos enable row level security;
+alter table public.intentos_fallidos enable row level security;
 
 -- ---------- Funciones ----------
 
--- Lista de nombres para el buscador de la página
+-- Lista de nombres (buscador de la boleta y página de resultados)
 create or replace function public.listar_estudiantes()
 returns json
 language sql
@@ -53,46 +77,59 @@ as $$
   where activo;
 $$;
 
--- Registra un voto. Si el estudiante ya tenía voto, guarda el nuevo como
--- repetido (valido = false). Si el estudiante no existe, no guarda nada.
-create or replace function public.registrar_voto(
-  p_estudiante text,
-  p_nombre     text,
-  p_apellidos  text,
-  p_telefono   text,
-  p_proveedor  text
-) returns json
+-- Vota (o cambia el voto) si el DNI coincide con el del estudiante
+create or replace function public.votar(p_estudiante text, p_dni text, p_proveedor text)
+returns json
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  v_intento int;
-  v_valido  boolean;
+  v_dni       text;
+  v_fallos    int;
+  v_anterior  text;
+  c_max       constant int := 5;
+  c_ventana   constant interval := interval '15 minutes';
 begin
-  if not exists (select 1 from public.estudiantes where nombre = p_estudiante and activo) then
+  select dni into v_dni
+  from public.estudiantes
+  where nombre = p_estudiante and activo;
+  if not found then
     return json_build_object('ok', false, 'motivo', 'estudiante');
   end if;
+  if v_dni is null then
+    return json_build_object('ok', false, 'motivo', 'sin_dni');
+  end if;
 
-  -- Evita que dos votos simultáneos del mismo estudiante salgan ambos "válidos"
+  -- Evita que dos envíos simultáneos del mismo estudiante se pisen
   perform pg_advisory_xact_lock(hashtext(p_estudiante));
 
-  select count(*) + 1, not coalesce(bool_or(valido), false)
-    into v_intento, v_valido
+  select count(*) into v_fallos
+  from public.intentos_fallidos
+  where estudiante = p_estudiante and creado_en > now() - c_ventana;
+  if v_fallos >= c_max then
+    return json_build_object('ok', false, 'motivo', 'bloqueado');
+  end if;
+
+  if v_dni is distinct from btrim(p_dni) then
+    insert into public.intentos_fallidos (estudiante) values (p_estudiante);
+    return json_build_object('ok', false, 'motivo', 'dni', 'restantes', c_max - v_fallos - 1);
+  end if;
+
+  select proveedor into v_anterior
   from public.votos
-  where estudiante = p_estudiante;
+  where estudiante = p_estudiante and vigente;
 
-  -- Vale si el estudiante aún no tiene un voto válido (aunque se haya borrado uno antes).
-  insert into public.votos (estudiante, nombre, apellidos, telefono, proveedor, intento, valido)
-  values (p_estudiante, p_nombre, p_apellidos, p_telefono, p_proveedor, v_intento, v_valido);
+  if v_anterior is distinct from p_proveedor then
+    update public.votos set vigente = false where estudiante = p_estudiante and vigente;
+    insert into public.votos (estudiante, proveedor, vigente) values (p_estudiante, p_proveedor, true);
+  end if;
 
-  return json_build_object('ok', true, 'intento', v_intento, 'valido', v_valido);
+  return json_build_object('ok', true, 'anterior', v_anterior, 'proveedor', p_proveedor);
 end;
 $$;
 
--- Resumen para la página pública de resultados.
--- Por alumno: la propuesta de su voto válido y cuántos intentos repetidos tiene.
--- Nunca incluye datos de los padres (nombre, celular) ni la elección de los votos repetidos.
+-- Resumen público: totales y la elección de cada estudiante (nunca el DNI)
 create or replace function public.resumen_votacion()
 returns json
 language sql
@@ -100,24 +137,17 @@ security definer
 set search_path = public
 as $$
   select json_build_object(
-    'total',     (select count(*) from public.estudiantes where activo),
-    'validos',   count(*) filter (where valido),
-    'repetidos', count(*) filter (where not valido),
-    'votaron',   coalesce(
-      (select json_agg(json_build_object(
-                'estudiante', estudiante,
-                'proveedor',  proveedor,
-                'repetidos',  repetidos) order by estudiante)
-         from (select estudiante,
-                      max(proveedor) filter (where valido) as proveedor,
-                      count(*) filter (where not valido)  as repetidos
-                 from public.votos
-                group by estudiante) t),
+    'total',    (select count(*) from public.estudiantes where activo),
+    'validos',  count(*) filter (where vigente),
+    'cambios',  count(*) filter (where not vigente),
+    'votaron',  coalesce(
+      (select json_agg(json_build_object('estudiante', estudiante, 'proveedor', proveedor) order by estudiante)
+         from public.votos where vigente),
       '[]'::json),
     'por_proveedor', coalesce(
       (select json_object_agg(proveedor, n)
          from (select proveedor, count(*) as n
-                 from public.votos where valido
+                 from public.votos where vigente
                 group by proveedor) t),
       '{}'::json)
   )
@@ -125,8 +155,8 @@ as $$
 $$;
 
 revoke all on function public.listar_estudiantes() from public, anon, authenticated;
-revoke all on function public.registrar_voto(text, text, text, text, text) from public, anon, authenticated;
+revoke all on function public.votar(text, text, text) from public, anon, authenticated;
 revoke all on function public.resumen_votacion() from public, anon, authenticated;
 grant execute on function public.listar_estudiantes() to service_role;
-grant execute on function public.registrar_voto(text, text, text, text, text) to service_role;
+grant execute on function public.votar(text, text, text) to service_role;
 grant execute on function public.resumen_votacion() to service_role;

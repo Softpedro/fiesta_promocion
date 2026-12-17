@@ -5,3 +5,6 @@ node_modules
 
 # Datos personales de alumnos (ya cargados en Supabase)
 supabase/estudiantes.sql
+
+# DNI de los estudiantes (datos personales de menores)
+supabase/dni.sql

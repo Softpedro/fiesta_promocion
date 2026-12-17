@@ -155,7 +155,11 @@
     if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
   }
   function limpiarError() { $('formError').textContent = ''; }
-  ['nombre', 'apellidos', 'telefono'].forEach((id) =>
+  $('dni').addEventListener('input', () => {
+    const limpio = $('dni').value.replace(/\D/g, '').slice(0, 8);
+    if ($('dni').value !== limpio) $('dni').value = limpio;
+  });
+  ['dni'].forEach((id) =>
     $(id).addEventListener('input', () => { $(id).removeAttribute('aria-invalid'); limpiarError(); }));
 
   $('ballot').addEventListener('submit', async (e) => {
@@ -164,15 +168,11 @@
     const datos = {
       proveedor: state.elegida,
       estudiante: state.estudiante,
-      nombre: $('nombre').value.trim(),
-      apellidos: $('apellidos').value.trim(),
-      telefono: $('telefono').value.replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''),
+      dni: $('dni').value.replace(/\D/g, ''),
     };
     if (!datos.proveedor) { error('Primero elija una propuesta.'); $('propuestas').scrollIntoView(); return; }
     if (!datos.estudiante) return error('Elija el nombre del estudiante de la lista.', input);
-    if (datos.nombre.length < 2) return error('Escriba su nombre.', $('nombre'));
-    if (datos.apellidos.length < 2) return error('Escriba sus apellidos.', $('apellidos'));
-    if (!/^9\d{8}$/.test(datos.telefono)) return error('El celular debe tener 9 dígitos y empezar con 9.', $('telefono'));
+    if (!/^\d{8}$/.test(datos.dni)) return error('El DNI del estudiante debe tener 8 dígitos.', $('dni'));
 
     const btn = $('submit');
     btn.disabled = true;
@@ -184,7 +184,10 @@
         body: JSON.stringify(datos),
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) throw new Error(j.mensaje || 'No se pudo registrar el voto.');
+      if (!r.ok || !j.ok) {
+        if (/DNI/.test(j.mensaje || '')) $('dni').setAttribute('aria-invalid', 'true');
+        throw new Error(j.mensaje || 'No se pudo registrar el voto.');
+      }
       mostrarListo(datos, j);
       $('ballot').reset();
       state.estudiante = '';
@@ -198,9 +201,10 @@
   });
 
   function mostrarListo(datos, r) {
+    $('doneStamp').innerHTML = r.anterior && r.anterior !== r.proveedor ? 'Voto<br>cambiado' : 'Voto<br>recibido';
     $('doneMsg').textContent = r.mensaje;
     $('doneStudent').textContent = datos.estudiante;
-    $('doneChoice').textContent = datos.proveedor;
+    $('doneChoice').textContent = r.proveedor || datos.proveedor;
     $('done').hidden = false;
     $('sticky').hidden = true;
     $('doneClose').focus();

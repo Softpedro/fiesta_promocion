@@ -2,8 +2,8 @@
 //   npm run dev   →   http://localhost:3000
 //
 // Si existe .env con SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY, usa esa base de datos real.
-// Si no, simula Supabase en memoria con 5 estudiantes de prueba
-// (los votos se pierden al detener el servidor).
+// Si no, simula Supabase en memoria con 5 estudiantes de prueba (DNI 70000001…70000005);
+// los votos se pierden al detener el servidor.
 // Nada de esto se usa en producción: Vercel solo ejecuta los archivos de api/.
 
 const http = require('http');
@@ -26,37 +26,40 @@ if (tieneSupabase && process.env.SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_publis
 if (!process.env.VOTACION_ABIERTA) process.env.VOTACION_ABIERTA = 'true';
 
 // ---------- Supabase simulado (misma lógica que supabase/schema.sql) ----------
-const estudiantes = Array.from({ length: 5 }, (_, i) => `Estudiante de prueba ${i + 1}`);
+const estudiantes = Array.from({ length: 5 }, (_, i) => ({ nombre: `Estudiante de prueba ${i + 1}`, dni: `7000000${i + 1}` }));
 const votos = [];
+const fallos = [];
 const rpcSimulada = {
   listar_estudiantes() {
-    return estudiantes.slice().sort((a, b) => a.localeCompare(b, 'es'));
+    return estudiantes.map((e) => e.nombre).sort((a, b) => a.localeCompare(b, 'es'));
   },
-  registrar_voto(p) {
-    if (!estudiantes.includes(p.p_estudiante)) return { ok: false, motivo: 'estudiante' };
-    const previos = votos.filter((v) => v.estudiante === p.p_estudiante);
-    const intento = previos.length + 1;
-    const valido = !previos.some((v) => v.valido);
-    const voto = {
-      id: votos.length + 1, creado_en: new Date().toISOString(), estudiante: p.p_estudiante,
-      nombre: p.p_nombre, apellidos: p.p_apellidos, telefono: p.p_telefono,
-      proveedor: p.p_proveedor, intento, valido,
-    };
-    votos.push(voto);
-    console.log(`  voto #${voto.id}: ${voto.estudiante} → ${voto.proveedor}${voto.valido ? '' : '  (repetido, no cuenta)'}`);
-    return { ok: true, intento, valido: voto.valido };
+  votar(p) {
+    const e = estudiantes.find((x) => x.nombre === p.p_estudiante);
+    if (!e) return { ok: false, motivo: 'estudiante' };
+    const recientes = fallos.filter((f) => f.estudiante === e.nombre && Date.now() - f.t < 15 * 60e3).length;
+    if (recientes >= 5) return { ok: false, motivo: 'bloqueado' };
+    if (e.dni !== String(p.p_dni).trim()) {
+      fallos.push({ estudiante: e.nombre, t: Date.now() });
+      console.log(`  DNI incorrecto para ${e.nombre} (${recientes + 1}/5)`);
+      return { ok: false, motivo: 'dni', restantes: 5 - recientes - 1 };
+    }
+    const v = votos.find((x) => x.estudiante === e.nombre && x.vigente);
+    const anterior = v ? v.proveedor : null;
+    if (anterior !== p.p_proveedor) {
+      if (v) v.vigente = false;
+      votos.push({ estudiante: e.nombre, proveedor: p.p_proveedor, vigente: true });
+      console.log(`  ${e.nombre} → ${p.p_proveedor}${anterior ? `  (cambió, antes: ${anterior})` : ''}`);
+    }
+    return { ok: true, anterior, proveedor: p.p_proveedor };
   },
   resumen_votacion() {
-    const validos = votos.filter((v) => v.valido);
+    const vig = votos.filter((v) => v.vigente);
     const por_proveedor = {};
-    validos.forEach((v) => { por_proveedor[v.proveedor] = (por_proveedor[v.proveedor] || 0) + 1; });
-    const por = {};
-    votos.forEach((v) => {
-      const e = (por[v.estudiante] ||= { estudiante: v.estudiante, proveedor: null, repetidos: 0 });
-      if (v.valido) e.proveedor = v.proveedor; else e.repetidos += 1;
-    });
-    const votaron = Object.values(por).sort((a, b) => a.estudiante.localeCompare(b.estudiante, 'es'));
-    return { total: estudiantes.length, validos: validos.length, votaron, repetidos: votos.length - validos.length, por_proveedor };
+    vig.forEach((v) => { por_proveedor[v.proveedor] = (por_proveedor[v.proveedor] || 0) + 1; });
+    return {
+      total: estudiantes.length, validos: vig.length, cambios: votos.length - vig.length,
+      votaron: vig.map((v) => ({ estudiante: v.estudiante, proveedor: v.proveedor })), por_proveedor,
+    };
   },
 };
 if (!tieneSupabase) {
@@ -137,6 +140,10 @@ http.createServer(async (req, res) => {
   console.log(`Resultados:  http://localhost:${PORT}/resultados.html`);
   console.log(tieneSupabase
     ? `Base de datos: Supabase real (${process.env.SUPABASE_URL})`
-    : 'Base de datos: SIMULADA en memoria con 5 "Estudiante de prueba" (crea .env para usar Supabase real)');
+    : 'Base de datos: SIMULADA en memoria (crea .env para usar Supabase real)');
+  if (!tieneSupabase) {
+    console.log('Estudiantes de prueba:');
+    estudiantes.forEach((e) => console.log(`  ${e.nombre}   DNI ${e.dni}`));
+  }
   console.log(`Votación abierta: ${process.env.VOTACION_ABIERTA}\n`);
 });

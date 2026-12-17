@@ -38,7 +38,6 @@
     $('ringLabel').setAttribute('aria-label', 'Participación: ' + pct + '% (' + d.validos + ' de ' + d.total + ' estudiantes)');
     $('validos').textContent = d.validos;
     $('pendientes').textContent = d.pendientes;
-    $('repetidos').textContent = d.repetidos;
 
     const max = Math.max(1, ...d.proveedores.map((p) => p.votos));
     const lider = d.validos ? max : -1;
@@ -79,7 +78,6 @@
       todos: () => true,
       si: (e) => e.voto,
       no: (e) => !e.voto,
-      rep: (e) => e.repetidos > 0,
     }[filtro];
     const visibles = estudiantes.filter((e) =>
       pasa(e) && (!q || sinTildes(e.nombre + ' ' + (e.proveedor || '')).includes(q)));
@@ -88,9 +86,6 @@
       li.appendChild(el('span', 'who__name', e.nombre));
       const info = el('span', 'who__info');
       info.appendChild(el('span', 'who__mark', e.voto ? '✓ ' + (e.proveedor || 'Votó') : 'Falta'));
-      if (e.repetidos > 0) {
-        info.appendChild(el('span', 'who__rep', '⚠ ' + e.repetidos + (e.repetidos === 1 ? ' repetido' : ' repetidos')));
-      }
       li.appendChild(info);
       ul.appendChild(li);
     });

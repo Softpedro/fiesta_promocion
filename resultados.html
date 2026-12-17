@@ -36,7 +36,6 @@
       <dl class="stats">
         <div><dt>Ya votaron</dt><dd id="validos">0</dd></div>
         <div><dt>Faltan</dt><dd id="pendientes">0</dd></div>
-        <div><dt>Repetidos (no cuentan)</dt><dd id="repetidos">0</dd></div>
       </dl>
     </section>
 
@@ -49,14 +48,13 @@
     <section class="res__who">
       <h2 class="res__h2">¿Quiénes ya votaron?</h2>
       <p class="res__note">Busque a su hijo o hija para confirmar que su voto quedó registrado con la propuesta correcta.
-        Si aparece un voto que su familia no hizo, avise al comité. <b>⚠ Repetido</b> = alguien volvió a votar por ese estudiante; solo cuenta el primer voto.</p>
+        Si aparece un voto que su familia no hizo, avise al comité.</p>
       <div class="res__tools">
         <input id="buscar" type="search" placeholder="Buscar estudiante o propuesta…" aria-label="Buscar estudiante o propuesta" autocomplete="off">
         <div class="res__filters" role="group" aria-label="Filtrar">
           <button type="button" class="chip is-on" data-f="todos" aria-pressed="true">Todos</button>
           <button type="button" class="chip" data-f="si" aria-pressed="false">Votaron</button>
           <button type="button" class="chip" data-f="no" aria-pressed="false">Faltan</button>
-          <button type="button" class="chip" data-f="rep" aria-pressed="false">Con repetidos</button>
         </div>
       </div>
       <ul class="who" id="who"></ul>

@@ -40,7 +40,7 @@ body.res::before { background-image: radial-gradient(rgba(214,169,85,.07) 1px, t
 
 .res__who { margin-top: 64px; }
 .res__note { margin: -8px 0 20px; color: #AEB6C3; font-size: 14px; line-height: 1.5; max-width: 620px; }
-.res__note b { color: #F2A48F; }
+.res__note b { color: var(--paper); }
 .res__tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
 .res__tools input { flex: 1 1 240px; min-height: 46px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #3A4456; background: #1F2633; color: var(--paper); font: 16px var(--sans); }
 .res__tools input:focus { outline: none; border-color: var(--gold); }
