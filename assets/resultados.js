@@ -6,39 +6,32 @@
     if (text != null) n.textContent = text;
     return n;
   };
+  const sinTildes = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const CIRC = 2 * Math.PI * 52;
-  let clave = '';
-  let timer = null;
+  let estudiantes = [];
+  let filtro = 'todos';
 
-  try { clave = sessionStorage.getItem('promo2027-clave') || ''; } catch (e) { /* sin almacenamiento */ }
-  if (clave) cargar();
-
-  $('lock').addEventListener('submit', (e) => {
-    e.preventDefault();
-    clave = $('clave').value;
-    cargar();
-  });
+  cargar();
+  setInterval(cargar, 30000);
 
   async function cargar() {
     try {
-      const r = await fetch('/api/resultados', { headers: { 'x-clave': clave }, cache: 'no-store' });
+      const r = await fetch('/api/resultados', { cache: 'no-store' });
       const d = await r.json().catch(() => ({}));
-      if (r.status === 401) throw new Error('Clave incorrecta.');
       if (!r.ok || !d.ok) throw new Error(d.mensaje || 'No se pudieron leer los resultados.');
-      try { sessionStorage.setItem('promo2027-clave', clave); } catch (e) { /* ignorar */ }
-      $('lock').hidden = true;
+      $('loadError').textContent = '';
       $('panel').hidden = false;
       pintar(d);
-      if (!timer) timer = setInterval(cargar, 30000);
     } catch (err) {
-      $('lock').hidden = false;
-      $('panel').hidden = true;
-      $('lockError').textContent = err.message;
-      if (timer) { clearInterval(timer); timer = null; }
+      // Si ya había datos en pantalla, se quedan; solo se avisa.
+      $('loadError').textContent = err.message + ' Se reintentará en 30 segundos.';
     }
   }
 
   function pintar(d) {
+    $('estado').textContent = d.abierta ? 'La votación está abierta.' : 'La votación está cerrada. Estos son los resultados finales.';
+    $('irVotar').hidden = !d.abierta;
+
     const pct = d.total ? Math.round((d.validos * 100) / d.total) : 0;
     $('pct').textContent = pct + '%';
     $('ring').style.strokeDashoffset = String(CIRC * (1 - Math.min(pct, 100) / 100));
@@ -72,5 +65,31 @@
 
     const t = new Date(d.actualizado);
     $('actualizado').textContent = 'Actualizado a las ' + t.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+
+    estudiantes = d.estudiantes || [];
+    pintarLista();
   }
+
+  // ---------- ¿Quiénes ya votaron? ----------
+  function pintarLista() {
+    const q = sinTildes($('buscar').value.trim());
+    const ul = $('who');
+    ul.textContent = '';
+    const visibles = estudiantes.filter((e) =>
+      (filtro === 'todos' || (filtro === 'si') === e.voto) && (!q || sinTildes(e.nombre).includes(q)));
+    visibles.forEach((e) => {
+      const li = el('li', 'who__item' + (e.voto ? ' is-done' : ''));
+      li.appendChild(el('span', 'who__name', e.nombre));
+      li.appendChild(el('span', 'who__mark', e.voto ? '✓ Votó' : 'Falta'));
+      ul.appendChild(li);
+    });
+    $('whoEmpty').hidden = visibles.length > 0 || !estudiantes.length;
+  }
+
+  $('buscar').addEventListener('input', pintarLista);
+  document.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => {
+    filtro = b.dataset.f;
+    document.querySelectorAll('.chip').forEach((c) => { c.classList.toggle('is-on', c === b); c.setAttribute('aria-pressed', String(c === b)); });
+    pintarLista();
+  }));
 })();

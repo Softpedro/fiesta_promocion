@@ -21,7 +21,10 @@
     <p class="kicker">Fiesta de Promoción · 5to de secundaria</p>
     <h1>Elijamos juntos <em>la noche</em> de la Promo&nbsp;2027</h1>
     <p class="hero__lead">Cuatro propuestas, un voto por estudiante. Revisen cada una con calma y elijan la que prefieren para su hijo o hija.</p>
-    <a class="btn btn--light" href="#propuestas">Ver las propuestas</a>
+    <div class="hero__actions">
+      <a class="btn btn--light" href="#propuestas">Ver las propuestas</a>
+      <a class="link link--light" href="/resultados.html">Ver cómo va la votación →</a>
+    </div>
   </div>
   <div class="hero__year" aria-hidden="true">2027</div>
 </header>
@@ -89,7 +92,7 @@
 </main>
 
 <footer class="foot">
-  <p>Comité de la Promoción 2027</p>
+  <p>Comité de la Promoción 2027 · <a href="/resultados.html">Resultados</a></p>
 </footer>
 
 <div class="sticky" id="sticky" hidden>
@@ -106,7 +109,10 @@
       <dt>Estudiante</dt><dd id="doneStudent"></dd>
       <dt>Propuesta</dt><dd id="doneChoice"></dd>
     </dl>
-    <button class="btn btn--dark" type="button" id="doneClose">Cerrar</button>
+    <div class="done__actions">
+      <a class="btn btn--dark" href="/resultados.html">Ver cómo va la votación</a>
+      <button class="link" type="button" id="doneClose">Cerrar</button>
+    </div>
   </div>
 </div>
 

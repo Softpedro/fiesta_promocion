@@ -3,7 +3,8 @@
 Web para que cada familia vote por el proveedor de la fiesta.
 
 - `/` → propuestas + boleta de votación
-- `/resultados.html` → gráfico de resultados (pide la clave del comité)
+- `/resultados.html` → resultados en vivo, públicos: votos por propuesta, participación y
+  qué alumnos ya votaron (sin mostrar por quién votó cada familia)
 
 **Reglas:** un voto válido por estudiante (el primero que llega). Si votan de nuevo por el mismo
 estudiante, el voto se guarda marcado como repetido (`valido = false`) y no se cuenta.
@@ -16,7 +17,7 @@ assets/                       estilos y scripts del navegador
 config/propuestas.json        las 4 propuestas (textos y precios)
 api/estudiantes.js            lista de estudiantes para el buscador (servidor)
 api/votar.js                  registra un voto (servidor)
-api/resultados.js             resumen para el gráfico (servidor, con clave)
+api/resultados.js             resumen público para la página de resultados (servidor)
 supabase/schema.sql           tablas y funciones de la base de datos
 ```
 
@@ -57,13 +58,13 @@ Sube esta carpeta a un repositorio nuevo (puede ser privado).
 |---|---|
 | `SUPABASE_URL` | Project URL de Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | service_role key de Supabase |
-| `RESULTS_KEY` | la clave del comité para ver resultados |
 | `VOTACION_ABIERTA` | `true` |
 
 3. **Deploy**. El enlace que da Vercel es el que se comparte con los padres.
 
 ## Durante la votación
-- **Resultados:** `https://TU-SITIO.vercel.app/resultados.html` y la clave.
+- **Resultados (públicos):** `https://TU-SITIO.vercel.app/resultados.html`. Se actualizan solos
+  (pueden tardar hasta ~40 s en reflejar un voto).
 - **Detalle de cada voto** (con nombre y celular): Supabase → **Table Editor → votos**.
   Desde ahí puedes exportar a CSV.
 - **Votos repetidos:** filtra `valido = false`, o en SQL Editor:
@@ -83,8 +84,8 @@ npm run dev
 Abre http://localhost:3000 (resultados en `/resultados.html`).
 
 - **Sin `.env`:** la base de datos se simula en memoria (los votos se borran al detener el servidor)
-  con 5 "Estudiante de prueba", y la clave de resultados es `local`.
-- **Con `.env`** (copia `.env.example` y complétalo): usa tu Supabase real y tu `RESULTS_KEY`.
+  con 5 "Estudiante de prueba".
+- **Con `.env`** (copia `.env.example` y complétalo): usa tu Supabase real.
 - Otro puerto: `PORT=4000 npm run dev`.
 
 `dev-server.js` es solo para pruebas locales; Vercel no lo usa.

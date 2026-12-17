@@ -15,19 +15,14 @@
 <body class="res">
 
 <header class="res__top">
-  <p class="kicker">Promoción 2027 · Comité</p>
-  <h1>Resultados <em>en vivo</em></h1>
+  <p class="kicker">Promoción 2027 · Fiesta de Promoción</p>
+  <h1>Así va <em>la votación</em></h1>
+  <p class="res__state" id="estado"></p>
+  <a class="btn btn--light btn--small" href="/#votar" id="irVotar">Ir a votar</a>
 </header>
 
 <main class="res__main">
-  <form class="res__lock" id="lock">
-    <label for="clave">Clave del comité</label>
-    <div class="res__lockrow">
-      <input id="clave" type="password" autocomplete="current-password" required>
-      <button class="btn btn--light" type="submit">Ver resultados</button>
-    </div>
-    <p class="form-error" id="lockError" role="alert"></p>
-  </form>
+  <p class="form-error" id="loadError" role="alert"></p>
 
   <div id="panel" hidden>
     <section class="res__summary">
@@ -39,8 +34,8 @@
         <div class="ring__txt"><b id="pct">0%</b><span>participación</span></div>
       </div>
       <dl class="stats">
-        <div><dt>Votos válidos</dt><dd id="validos">0</dd></div>
-        <div><dt>Sin votar</dt><dd id="pendientes">0</dd></div>
+        <div><dt>Ya votaron</dt><dd id="validos">0</dd></div>
+        <div><dt>Faltan</dt><dd id="pendientes">0</dd></div>
         <div><dt>Repetidos (no cuentan)</dt><dd id="repetidos">0</dd></div>
       </dl>
     </section>
@@ -49,6 +44,22 @@
       <h2 class="res__h2">Votos por propuesta</h2>
       <ol class="bars" id="bars"></ol>
       <p class="res__foot"><span id="actualizado"></span> · se actualiza cada 30 segundos</p>
+    </section>
+
+    <section class="res__who">
+      <h2 class="res__h2">¿Quiénes ya votaron?</h2>
+      <p class="res__note">Busque a su hijo o hija para confirmar que su voto quedó registrado. No se muestra por quién votó cada familia.
+        Si aparece <b>✓ Votó</b> y su familia no votó, avise al comité.</p>
+      <div class="res__tools">
+        <input id="buscar" type="search" placeholder="Buscar estudiante…" aria-label="Buscar estudiante" autocomplete="off">
+        <div class="res__filters" role="group" aria-label="Filtrar">
+          <button type="button" class="chip is-on" data-f="todos" aria-pressed="true">Todos</button>
+          <button type="button" class="chip" data-f="si" aria-pressed="false">Votaron</button>
+          <button type="button" class="chip" data-f="no" aria-pressed="false">Faltan</button>
+        </div>
+      </div>
+      <ul class="who" id="who"></ul>
+      <p class="res__foot" id="whoEmpty" hidden>No hay estudiantes con ese nombre.</p>
     </section>
   </div>
 </main>

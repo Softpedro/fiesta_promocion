@@ -87,7 +87,8 @@ begin
 end;
 $$;
 
--- Resumen para la página de resultados (sin datos personales)
+-- Resumen para la página pública de resultados.
+-- Sin datos de los padres ni de qué votó cada familia: solo totales y qué alumnos ya tienen voto.
 create or replace function public.resumen_votacion()
 returns json
 language sql
@@ -98,6 +99,10 @@ as $$
     'total',     (select count(*) from public.estudiantes where activo),
     'validos',   count(*) filter (where valido),
     'repetidos', count(*) filter (where not valido),
+    'votaron',   coalesce(
+      (select json_agg(estudiante order by estudiante)
+         from public.votos where valido),
+      '[]'::json),
     'por_proveedor', coalesce(
       (select json_object_agg(proveedor, n)
          from (select proveedor, count(*) as n

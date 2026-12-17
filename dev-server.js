@@ -23,7 +23,6 @@ if (tieneSupabase && process.env.SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_publis
   console.error('\n⚠ SUPABASE_SERVICE_ROLE_KEY tiene la clave PÚBLICA (sb_publishable_…).');
   console.error('  Usa la secreta: Supabase → Project Settings → API Keys → Secret keys (sb_secret_…).\n');
 }
-if (!process.env.RESULTS_KEY || process.env.RESULTS_KEY === 'elige-una-clave') process.env.RESULTS_KEY = 'local';
 if (!process.env.VOTACION_ABIERTA) process.env.VOTACION_ABIERTA = 'true';
 
 // ---------- Supabase simulado (misma lógica que supabase/schema.sql) ----------
@@ -49,7 +48,7 @@ const rpcSimulada = {
     const validos = votos.filter((v) => v.valido);
     const por_proveedor = {};
     validos.forEach((v) => { por_proveedor[v.proveedor] = (por_proveedor[v.proveedor] || 0) + 1; });
-    return { total: estudiantes.length, validos: validos.length, repetidos: votos.length - validos.length, por_proveedor };
+    return { total: estudiantes.length, validos: validos.length, votaron: validos.map((v) => v.estudiante).sort(), repetidos: votos.length - validos.length, por_proveedor };
   },
 };
 if (!tieneSupabase) {
@@ -127,7 +126,7 @@ http.createServer(async (req, res) => {
   }
 }).listen(PORT, () => {
   console.log(`\nVotación Promo 2027 en http://localhost:${PORT}`);
-  console.log(`Resultados:  http://localhost:${PORT}/resultados.html  ${process.env.RESULTS_KEY === 'local' ? '(clave: local)' : '(clave: la de RESULTS_KEY en .env)'}`);
+  console.log(`Resultados:  http://localhost:${PORT}/resultados.html`);
   console.log(tieneSupabase
     ? `Base de datos: Supabase real (${process.env.SUPABASE_URL})`
     : 'Base de datos: SIMULADA en memoria con 5 "Estudiante de prueba" (crea .env para usar Supabase real)');
