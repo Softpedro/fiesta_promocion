@@ -19,6 +19,7 @@ begin
 end $$;
 drop function if exists public.registrar_voto(text, text, text, text, text);
 drop function if exists public.votar(text, text, text);
+drop function if exists public.votar(text, text, text, text, text, text);   -- versión sin local
 
 -- ---------- Estudiantes ----------
 create table if not exists public.estudiantes (
@@ -52,6 +53,8 @@ create table if not exists public.votos (
 alter table public.votos add column if not exists nombre    text;
 alter table public.votos add column if not exists apellidos text;
 alter table public.votos add column if not exists telefono  text;
+-- Local elegido, solo para propuestas que ofrecen más de un local (si no, queda vacío)
+alter table public.votos add column if not exists local     text;
 create index if not exists votos_estudiante_idx on public.votos (estudiante);
 create unique index if not exists votos_un_vigente_por_estudiante on public.votos (estudiante) where vigente;
 
@@ -116,7 +119,8 @@ create or replace function public.votar(
   p_proveedor  text,
   p_nombre     text,
   p_apellidos  text,
-  p_telefono   text
+  p_telefono   text,
+  p_local      text default null
 )
 returns json
 language plpgsql
@@ -148,8 +152,8 @@ begin
     if exists (select 1 from public.votos where estudiante = p_estudiante and vigente) then
       return json_build_object('ok', false, 'motivo', 'ya_voto');
     end if;
-    insert into public.votos (estudiante, proveedor, vigente, nombre, apellidos, telefono)
-    values (p_estudiante, p_proveedor, true, p_nombre, p_apellidos, p_telefono);
+    insert into public.votos (estudiante, proveedor, vigente, nombre, apellidos, telefono, local)
+    values (p_estudiante, p_proveedor, true, p_nombre, p_apellidos, p_telefono, nullif(btrim(p_local), ''));
     return json_build_object('ok', true, 'anterior', null, 'proveedor', p_proveedor);
   end if;
 
@@ -169,14 +173,15 @@ begin
     return json_build_object('ok', false, 'motivo', 'dni', 'restantes', c_max - v_fallos - 1);
   end if;
 
-  select proveedor into v_anterior
+  -- Elección anterior como texto: "Proveedor" o "Proveedor · Local"
+  select concat_ws(' · ', proveedor, local) into v_anterior
   from public.votos
   where estudiante = p_estudiante and vigente;
 
-  if v_anterior is distinct from p_proveedor then
+  if v_anterior is distinct from concat_ws(' · ', p_proveedor, nullif(btrim(p_local), '')) then
     update public.votos set vigente = false where estudiante = p_estudiante and vigente;
-    insert into public.votos (estudiante, proveedor, vigente, nombre, apellidos, telefono)
-    values (p_estudiante, p_proveedor, true, p_nombre, p_apellidos, p_telefono);
+    insert into public.votos (estudiante, proveedor, vigente, nombre, apellidos, telefono, local)
+    values (p_estudiante, p_proveedor, true, p_nombre, p_apellidos, p_telefono, nullif(btrim(p_local), ''));
   end if;
 
   return json_build_object('ok', true, 'anterior', v_anterior, 'proveedor', p_proveedor);
@@ -200,6 +205,7 @@ as $$
       (select json_agg(json_build_object(
                 'estudiante', estudiante,
                 'proveedor',  proveedor,
+                'local',      local,
                 'apoderado',  nullif(btrim(concat_ws(' ', nombre, apellidos)), ''),
                 'hora',       creado_en) order by estudiante)
          from public.votos where vigente),
@@ -229,8 +235,8 @@ grant execute on function public.estado_votacion() to service_role;
 revoke all on function public.listar_boleta() from public, anon, authenticated;
 grant execute on function public.listar_boleta() to service_role;
 revoke all on function public.listar_estudiantes() from public, anon, authenticated;
-revoke all on function public.votar(text, text, text, text, text, text) from public, anon, authenticated;
+revoke all on function public.votar(text, text, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.resumen_votacion() from public, anon, authenticated;
 grant execute on function public.listar_estudiantes() to service_role;
-grant execute on function public.votar(text, text, text, text, text, text) to service_role;
+grant execute on function public.votar(text, text, text, text, text, text, text) to service_role;
 grant execute on function public.resumen_votacion() to service_role;

@@ -27,13 +27,22 @@ module.exports = async (req, res) => {
       validos,
       cambios: Number(r.cambios || 0),
       pendientes: Math.max(total - validos, 0),
-      proveedores: propuestas.map((p) => ({ nombre: p.nombre, votos: Number(por[p.nombre] || 0) })),
+      proveedores: propuestas.map((p) => ({
+        nombre: p.nombre,
+        votos: Number(por[p.nombre] || 0),
+        // Reparto por local (solo propuestas con varios locales)
+        locales: (p.locales || []).map((l) => ({
+          nombre: l.nombre,
+          votos: (r.votaron || []).filter((v) => v.proveedor === p.nombre && v.local === l.nombre).length,
+        })),
+      })),
       estudiantes: (Array.isArray(nombres) ? nombres : []).map((n) => {
         const v = eleccion.get(n);
         return {
           nombre: n,
           voto: Boolean(v),
           proveedor: (v && v.proveedor) || null,
+          local: (v && v.local) || null,
           apoderado: (v && v.apoderado) || null,
           hora: (v && v.hora) || null,
         };

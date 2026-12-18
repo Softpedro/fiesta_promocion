@@ -21,7 +21,7 @@ Web para que cada familia vote por el proveedor de la fiesta.
 ```
 index.html, resultados.html   páginas
 assets/                       estilos y scripts del navegador
-config/propuestas.json        las 4 propuestas (textos y precios)
+config/propuestas.json        las 4 propuestas (textos, precios con bajona incluida y, si ofrecen varios, "locales")
 api/estudiantes.js            lista de estudiantes para el buscador (servidor)
 api/votar.js                  registra o cambia un voto, validando el DNI (servidor)
 api/resultados.js             resumen público para la página de resultados (servidor)
@@ -82,6 +82,9 @@ La lista vive en Supabase, tabla **estudiantes** (`nombre`, `dni`, `activo`).
   estudiante pueden indicar que alguien intenta votar por él.
 - **Desbloquear a un estudiante antes de los 15 minutos:**
   `delete from intentos_fallidos where estudiante = 'APELLIDOS, NOMBRES';`
+- **Locales:** Amazing y Denis Calvo ofrecen dos locales (Quinta Díaz y Centro de Convenciones). Se vota por el
+  proveedor eligiendo el local; gana el proveedor y en resultados se ve el reparto por local
+  (columna `local` en la tabla `votos`). Los locales y precios se editan en `config/propuestas.json`.
 - **Cierre automático:** la votación cierra sola el **sábado 19/12/2026 a las 8:00 a.m. (hora de Perú)**.
   Ambas páginas muestran un contador; al llegar a cero la boleta desaparece y los resultados pasan a
   "Resultado final" con la propuesta ganadora (o "Empate", si dos o más tienen los mismos votos).

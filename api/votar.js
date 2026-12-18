@@ -29,6 +29,7 @@ module.exports = async (req, res) => {
   const estudiante = String(body.estudiante || '').trim().replace(/\s+/g, ' ').slice(0, 120);
   const dni = String(body.dni || '').replace(/\D/g, '');
   const proveedor = String(body.proveedor || '').trim();
+  const localPedido = String(body.local || '').trim();
   const limpiar = (s) => String(s || '').trim().replace(/\s+/g, ' ').slice(0, 60);
   const nombre = limpiar(body.nombre);
   const apellidos = limpiar(body.apellidos);
@@ -41,7 +42,16 @@ module.exports = async (req, res) => {
   if (nombre.length < 2) return res.status(400).json({ ok: false, mensaje: 'Escriba el nombre del apoderado(a).' });
   if (apellidos.length < 2) return res.status(400).json({ ok: false, mensaje: 'Escriba los apellidos del apoderado(a).' });
   if (!/^9\d{8}$/.test(telefono)) return res.status(400).json({ ok: false, mensaje: 'El celular debe tener 9 dígitos y empezar con 9.' });
-  if (!propuestas.some((p) => p.nombre === proveedor)) return res.status(400).json({ ok: false, mensaje: 'Elija una propuesta.' });
+  const propuesta = propuestas.find((p) => p.nombre === proveedor);
+  if (!propuesta) return res.status(400).json({ ok: false, mensaje: 'Elija una propuesta.' });
+  // Propuestas con varios locales: el local es obligatorio y debe ser uno de los ofrecidos
+  let local = null;
+  if (Array.isArray(propuesta.locales) && propuesta.locales.length) {
+    const l = propuesta.locales.find((x) => x.nombre === localPedido);
+    if (!l) return res.status(400).json({ ok: false, mensaje: 'Elija el local para ' + proveedor + '.' });
+    local = l.nombre;
+  }
+  const eleccion = local ? proveedor + ' · ' + local : proveedor;
 
   try {
     const r = await rpc('votar', {
@@ -51,6 +61,7 @@ module.exports = async (req, res) => {
       p_nombre: nombre,
       p_apellidos: apellidos,
       p_telefono: telefono,
+      p_local: local,
     });
     if (!r.ok) {
       if (r.motivo === 'dni') {
@@ -67,9 +78,9 @@ module.exports = async (req, res) => {
     }
 
     let mensaje = 'Su voto quedó registrado.';
-    if (r.anterior && r.anterior !== proveedor) mensaje = 'Su voto fue cambiado. Antes: ' + r.anterior + '.';
-    else if (r.anterior === proveedor) mensaje = 'Ese ya era su voto: se mantiene igual.';
-    return res.status(200).json({ ok: true, estudiante, proveedor, anterior: r.anterior || null, mensaje });
+    if (r.anterior && r.anterior !== eleccion) mensaje = 'Su voto fue cambiado. Antes: ' + r.anterior + '.';
+    else if (r.anterior === eleccion) mensaje = 'Ese ya era su voto: se mantiene igual.';
+    return res.status(200).json({ ok: true, estudiante, proveedor, local, eleccion, anterior: r.anterior || null, cambiado: Boolean(r.anterior && r.anterior !== eleccion), mensaje });
   } catch (e) {
     console.error(e);
     return res.status(500).json({ ok: false, mensaje: 'No se pudo registrar el voto. Intente de nuevo en unos minutos.' });

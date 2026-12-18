@@ -48,7 +48,7 @@ const rpcSimulada = {
     if (!e) return { ok: false, motivo: 'estudiante' };
     if (!e.dni) {
       if (votos.some((x) => x.estudiante === e.nombre && x.vigente)) return { ok: false, motivo: 'ya_voto' };
-      votos.push({ estudiante: e.nombre, proveedor: p.p_proveedor, vigente: true, hora: new Date().toISOString(), nombre: p.p_nombre, apellidos: p.p_apellidos, telefono: p.p_telefono });
+      votos.push({ estudiante: e.nombre, proveedor: p.p_proveedor, vigente: true, hora: new Date().toISOString(), nombre: p.p_nombre, apellidos: p.p_apellidos, telefono: p.p_telefono, local: p.p_local || null });
       console.log(`  ${e.nombre} (sin DNI) → ${p.p_proveedor}  · votó ${p.p_nombre} ${p.p_apellidos}`);
       return { ok: true, anterior: null, proveedor: p.p_proveedor };
     }
@@ -61,11 +61,12 @@ const rpcSimulada = {
       return { ok: false, motivo: 'dni', restantes: 5 - recientes - 1 };
     }
     const v = votos.find((x) => x.estudiante === e.nombre && x.vigente);
-    const anterior = v ? v.proveedor : null;
-    if (anterior !== p.p_proveedor) {
+    const texto = (prov, local) => (local ? prov + ' · ' + local : prov);
+    const anterior = v ? texto(v.proveedor, v.local) : null;
+    if (anterior !== texto(p.p_proveedor, p.p_local)) {
       if (v) v.vigente = false;
-      votos.push({ estudiante: e.nombre, proveedor: p.p_proveedor, vigente: true, hora: new Date().toISOString(), nombre: p.p_nombre, apellidos: p.p_apellidos, telefono: p.p_telefono });
-      console.log(`  ${e.nombre} → ${p.p_proveedor}${anterior ? `  (cambió, antes: ${anterior})` : ''}  · votó ${p.p_nombre} ${p.p_apellidos} (${p.p_telefono})`);
+      votos.push({ estudiante: e.nombre, proveedor: p.p_proveedor, vigente: true, hora: new Date().toISOString(), nombre: p.p_nombre, apellidos: p.p_apellidos, telefono: p.p_telefono, local: p.p_local || null });
+      console.log(`  ${e.nombre} → ${texto(p.p_proveedor, p.p_local)}${anterior ? `  (cambió, antes: ${anterior})` : ''}  · votó ${p.p_nombre} ${p.p_apellidos} (${p.p_telefono})`);
     }
     return { ok: true, anterior, proveedor: p.p_proveedor };
   },
@@ -76,7 +77,7 @@ const rpcSimulada = {
     return {
       cierre: cierreSimulado.toISOString(),
       total: estudiantes.length, validos: vig.length, cambios: votos.length - vig.length,
-      votaron: vig.map((v) => ({ estudiante: v.estudiante, proveedor: v.proveedor, apoderado: `${v.nombre} ${v.apellidos}`, hora: v.hora })), por_proveedor,
+      votaron: vig.map((v) => ({ estudiante: v.estudiante, proveedor: v.proveedor, local: v.local, apoderado: `${v.nombre} ${v.apellidos}`, hora: v.hora })), por_proveedor,
     };
   },
 };

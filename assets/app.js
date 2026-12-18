@@ -10,7 +10,10 @@
   const soles = (n) => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   // estudiantes: nombres. conDni: nombres con DNI registrado (a esos se les pide el DNI)
-  const state = { propuestas: [], estudiantes: [], conDni: new Set(), elegida: '', estudiante: '' };
+  const state = { propuestas: [], estudiantes: [], conDni: new Set(), elegida: '', local: '', estudiante: '' };
+  const propuestaDe = (nombre) => state.propuestas.find((p) => p.nombre === nombre);
+  const tieneLocales = (p) => Boolean(p && Array.isArray(p.locales) && p.locales.length);
+  const eleccionTexto = () => (state.local ? state.elegida + ' · ' + state.local : state.elegida);
 
   // ---------- Carga de datos ----------
   Promise.all([
@@ -72,16 +75,43 @@
       main.appendChild(cols);
 
       const stub = el('div', 'ticket__stub');
-      stub.appendChild(el('span', 'ticket__per', 'por persona'));
-      const price = el('span', 'ticket__price');
-      price.appendChild(el('small', null, 'S/'));
-      price.appendChild(document.createTextNode(soles(p.precio)));
-      stub.appendChild(price);
-      const btn = el('button', 'btn ticket__pick', 'Elegir esta propuesta');
-      btn.type = 'button';
-      btn.setAttribute('aria-pressed', 'false');
-      btn.addEventListener('click', () => elegir(p.nombre));
-      stub.appendChild(btn);
+      if (tieneLocales(p)) {
+        // Un botón por local, cada uno con su precio: elegir = proveedor + local
+        stub.classList.add('ticket__stub--locales');
+        if (p.bajona) {
+          // Aclaración: la bajona es opcional con este proveedor
+          main.appendChild(el('p', 'ticket__bajona',
+            'Bajona opcional: el precio grande incluye la bajona (S/ ' + soles(p.bajona) + '). ' +
+            'Si la promoción decide no contratarla con este proveedor, el precio es el indicado en pequeño.'));
+        }
+        stub.appendChild(el('span', 'ticket__per', 'por persona · elija el local'));
+        p.locales.forEach((l) => {
+          const b = el('button', 'local-opt');
+          b.type = 'button';
+          b.dataset.local = l.nombre;
+          b.setAttribute('aria-pressed', 'false');
+          b.appendChild(el('span', 'local-opt__name', l.nombre));
+          const pr = el('span', 'local-opt__price');
+          pr.appendChild(el('small', null, 'S/'));
+          pr.appendChild(document.createTextNode(soles(l.precio)));
+          b.appendChild(pr);
+          b.appendChild(el('span', 'local-opt__cta', 'Elegir este local'));
+          if (p.bajona) b.appendChild(el('span', 'local-opt__sin', 'Sin bajona: S/ ' + soles(l.precio - p.bajona)));
+          b.addEventListener('click', () => elegir(p.nombre, l.nombre));
+          stub.appendChild(b);
+        });
+      } else {
+        stub.appendChild(el('span', 'ticket__per', 'por persona'));
+        const price = el('span', 'ticket__price');
+        price.appendChild(el('small', null, 'S/'));
+        price.appendChild(document.createTextNode(soles(p.precio)));
+        stub.appendChild(price);
+        const btn = el('button', 'btn ticket__pick', 'Elegir esta propuesta');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.addEventListener('click', () => elegir(p.nombre));
+        stub.appendChild(btn);
+      }
       main.appendChild(el('span', 'ticket__stamp', 'Mi elección'));
 
       card.append(main, stub);
@@ -99,19 +129,29 @@
     return c;
   }
 
-  function elegir(nombre) {
+  function elegir(nombre, local) {
     if (document.body.classList.contains('is-cerrada')) return;
     state.elegida = nombre;
+    state.local = local || '';
     document.querySelectorAll('.ticket').forEach((t) => {
       const on = t.dataset.nombre === nombre;
       t.classList.toggle('is-picked', on);
       const b = t.querySelector('.ticket__pick');
-      b.setAttribute('aria-pressed', String(on));
-      b.textContent = on ? 'Elegida' : 'Elegir esta propuesta';
+      if (b) {
+        b.setAttribute('aria-pressed', String(on));
+        b.textContent = on ? 'Elegida' : 'Elegir esta propuesta';
+      }
+      t.querySelectorAll('.local-opt').forEach((o) => {
+        const sel = on && o.dataset.local === state.local;
+        o.setAttribute('aria-pressed', String(sel));
+        o.querySelector('.local-opt__cta').textContent = sel ? 'Elegido' : 'Elegir este local';
+      });
     });
-    $('choiceName').textContent = nombre;
+    const p = propuestaDe(nombre);
+    const l = tieneLocales(p) ? p.locales.find((x) => x.nombre === state.local) : null;
+    $('choiceName').textContent = eleccionTexto() + ' — S/ ' + soles(l ? l.precio : p.precio) + ' por persona';
     $('choice').classList.add('is-set');
-    $('stickyName').textContent = nombre;
+    $('stickyName').textContent = eleccionTexto();
     $('sticky').hidden = false;
     limpiarError();
   }
@@ -204,6 +244,7 @@
     limpiarError();
     const datos = {
       proveedor: state.elegida,
+      local: state.local,
       estudiante: state.estudiante,
       dni: $('dni').value.replace(/\D/g, ''),
       nombre: $('nombre').value.trim(),
@@ -211,6 +252,9 @@
       telefono: $('telefono').value.replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''),
     };
     if (!datos.proveedor) { error('Primero elija una propuesta.'); $('propuestas').scrollIntoView(); return; }
+    if (tieneLocales(propuestaDe(datos.proveedor)) && !datos.local) {
+      error('Elija el local para ' + datos.proveedor + '.'); $('propuestas').scrollIntoView(); return;
+    }
     if (!datos.estudiante) return error('Elija el nombre del estudiante de la lista.', input);
     if (state.conDni.has(datos.estudiante) && !/^\d{8}$/.test(datos.dni)) return error('El DNI del estudiante debe tener 8 dígitos.', $('dni'));
     if (datos.nombre.length < 2) return error('Escriba el nombre del apoderado(a).', $('nombre'));
@@ -246,10 +290,10 @@
   });
 
   function mostrarListo(datos, r) {
-    $('doneStamp').innerHTML = r.anterior && r.anterior !== r.proveedor ? 'Voto<br>cambiado' : 'Voto<br>recibido';
+    $('doneStamp').innerHTML = r.cambiado ? 'Voto<br>cambiado' : 'Voto<br>recibido';
     $('doneMsg').textContent = r.mensaje;
     $('doneStudent').textContent = datos.estudiante;
-    $('doneChoice').textContent = r.proveedor || datos.proveedor;
+    $('doneChoice').textContent = r.eleccion || datos.proveedor;
     $('done').hidden = false;
     $('sticky').hidden = true;
     $('doneClose').focus();

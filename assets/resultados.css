@@ -92,3 +92,7 @@ body.res::before { background-image: radial-gradient(rgba(214,169,85,.07) 1px, t
 .ganador.is-empate { background: rgba(242,164,143,.12); border-color: rgba(242,164,143,.5); }
 .ganador.is-empate .ganador__kicker { color: #F2A48F; }
 
+
+/* Reparto por local y local en el detalle */
+.bar__locales { display: block; margin-top: 8px; font-size: 13px; color: #C9CFD9; }
+.det__local { font-size: 13px; font-weight: 600; color: var(--gold); }

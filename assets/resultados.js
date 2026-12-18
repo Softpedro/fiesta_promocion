@@ -20,6 +20,9 @@
     return t.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit' }) + ' ' +
       t.toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit' });
   };
+  const eleccion = (e) => (e.local ? e.proveedor + ' · ' + e.local : e.proveedor);
+  // "Quinta Díaz: 3 · Centro de Convenciones: 1"
+  const repartoLocales = (p) => (p.locales || []).map((l) => l.nombre + ': ' + l.votos).join(' · ');
   const quienVoto = (e) => [e.apoderado ? 'Votó ' + e.apoderado : '', horaCorta(e.hora)].filter(Boolean).join(' · ');
 
   // Contador: al llegar a cero muestra el resultado final sin esperar la siguiente actualización
@@ -87,6 +90,7 @@
       const fill = el('div', 'bar__fill');
       track.appendChild(fill);
       btn.append(head, track);
+      if (p.locales && p.locales.length) btn.appendChild(el('span', 'bar__locales', repartoLocales(p)));
       if (p.votos > 0) btn.appendChild(el('span', 'bar__more', 'Ver quiénes votaron →'));
       li.appendChild(btn);
       ol.appendChild(li);
@@ -117,7 +121,8 @@
     } else if (primeros.length === 1) {
       $('ganadorKicker').textContent = 'Propuesta ganadora';
       $('ganadorNombre').textContent = primeros[0].nombre;
-      $('ganadorDetalle').textContent = votos(max) + ' de ' + d.validos + ' (' + pct + '%) · votaron ' + d.validos + ' de ' + d.total + ' estudiantes';
+      $('ganadorDetalle').textContent = votos(max) + ' de ' + d.validos + ' (' + pct + '%) · votaron ' + d.validos + ' de ' + d.total + ' estudiantes' +
+        (primeros[0].locales && primeros[0].locales.length ? '. Por local: ' + repartoLocales(primeros[0]) : '');
     } else {
       const nombres = primeros.map((p) => p.nombre);
       $('ganadorKicker').textContent = 'Empate';
@@ -141,6 +146,7 @@
     lista.forEach((e) => {
       const li = el('li', 'det__item');
       li.appendChild(el('span', 'det__name', e.nombre));
+      if (e.local) li.appendChild(el('span', 'det__local', e.local));
       li.appendChild(el('span', 'det__who', quienVoto(e)));
       ol.appendChild(li);
     });
@@ -161,12 +167,12 @@
       no: (e) => !e.voto,
     }[filtro];
     const visibles = estudiantes.filter((e) =>
-      pasa(e) && (!q || sinTildes(e.nombre + ' ' + (e.proveedor || '') + ' ' + (e.apoderado || '')).includes(q)));
+      pasa(e) && (!q || sinTildes(e.nombre + ' ' + (e.proveedor || '') + ' ' + (e.local || '') + ' ' + (e.apoderado || '')).includes(q)));
     visibles.forEach((e) => {
       const li = el('li', 'who__item' + (e.voto ? ' is-done' : ''));
       li.appendChild(el('span', 'who__name', e.nombre));
       const info = el('span', 'who__info');
-      info.appendChild(el('span', 'who__mark', e.voto ? '✓ ' + (e.proveedor || 'Votó') : 'Falta'));
+      info.appendChild(el('span', 'who__mark', e.voto ? '✓ ' + (eleccion(e) || 'Votó') : 'Falta'));
       li.appendChild(info);
       if (e.voto && quienVoto(e)) li.appendChild(el('span', 'who__by', quienVoto(e)));
       ul.appendChild(li);

@@ -3,7 +3,7 @@
     "id": "amazing",
     "nombre": "Amazing Catering Eventos",
     "precio": 238.5,
-    "nota": "Con local Quinta Díaz y bajona",
+    "nota": "Elija el local: Quinta Díaz o Centro de Convenciones",
     "destaca": [
       "El precio más bajo",
       "Único que incluye Apdayc",
@@ -11,7 +11,22 @@
       "1,000 bocaditos salados + 480 dulces para jóvenes",
       "Toldo, personal de baños y control de ingreso"
     ],
-    "considerar": ["Bajona aparte (+ S/ 8.50)"]
+    "considerar": [
+      "La bajona se cotiza aparte (S/ 8.50): ya está sumada al precio"
+    ],
+    "locales": [
+      {
+        "id": "quinta-diaz",
+        "nombre": "Quinta Díaz",
+        "precio": 238.5
+      },
+      {
+        "id": "centro-convenciones",
+        "nombre": "Centro de Convenciones",
+        "precio": 263.5
+      }
+    ],
+    "bajona": 8.5
   },
   {
     "id": "bon-gourmet",
@@ -20,37 +35,63 @@
     "nota": "Con local Montonero, bajona incluida",
     "destaca": [
       "Bajona incluida",
+      "Producción con temática completa a escoger",
       "6 bartenders",
       "5 rondas de bocaditos para adultos",
       "Pantallas LED de mayor tamaño"
     ],
-    "considerar": ["Insumos de la barra de jóvenes aparte", "Apdayc aparte"]
+    "considerar": [
+      "Insumos de la barra de jóvenes aparte",
+      "Apdayc aparte"
+    ]
   },
   {
     "id": "denis-calvo",
     "nombre": "Denis Calvo",
     "precio": 354.5,
-    "nota": "Con local Quinta Díaz y bajona",
+    "nota": "Elija el local: Quinta Díaz o Centro de Convenciones",
     "destaca": [
       "6 cupos liberados",
       "Sonido e iluminación más detallados (4 line array RCF)",
       "Mesa de calientes hasta la 1 a.m."
     ],
-    "considerar": ["Bajona aparte (+ S/ 12)", "Apdayc aparte"]
+    "considerar": [
+      "La bajona se cotiza aparte (S/ 12): ya está sumada al precio",
+      "Apdayc aparte"
+    ],
+    "locales": [
+      {
+        "id": "quinta-diaz",
+        "nombre": "Quinta Díaz",
+        "precio": 354.5
+      },
+      {
+        "id": "centro-convenciones",
+        "nombre": "Centro de Convenciones",
+        "precio": 372
+      }
+    ],
+    "bajona": 12
   },
   {
     "id": "randal-concha",
     "nombre": "Randal Concha Event Designer",
     "precio": 432.5,
-    "nota": "Con Club del Odontólogo y bajona",
+    "nota": "Con salón del Club del Odontólogo, bajona incluida",
     "destaca": [
-      "Barra libre de adultos con 100 cervezas",
+      "Decoración de todo el local, incluye pantalla según la temática",
+      "Áreas verdes del club para decoración y zonas de fotos",
+      "Barra libre para adultos (5 cócteles + 100 cervezas personales)",
       "Pre-cóctel con bocaditos",
       "Store de 80 souvenirs",
       "5 de seguridad · ambulancia · taxi seguro",
       "Degustación del plato de fondo",
       "Bajona incluida"
     ],
-    "considerar": ["Apdayc aparte", "2 cupos liberados", "Sin vino por mesa"]
+    "considerar": [
+      "Apdayc aparte",
+      "2 cupos liberados",
+      "Sin vino por mesa"
+    ]
   }
 ]
