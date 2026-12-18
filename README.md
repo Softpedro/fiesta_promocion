@@ -85,7 +85,7 @@ La lista vive en Supabase, tabla **estudiantes** (`nombre`, `dni`, `activo`).
 - **Locales:** Amazing y Denis Calvo ofrecen dos locales (Quinta Díaz y Centro de Convenciones). Se vota por el
   proveedor eligiendo el local; gana el proveedor y en resultados se ve el reparto por local
   (columna `local` en la tabla `votos`). Los locales y precios se editan en `config/propuestas.json`.
-- **Cierre automático:** la votación cierra sola el **sábado 19/12/2026 a las 8:00 a.m. (hora de Perú)**.
+- **Cierre automático:** la votación cierra sola el **sábado 19/12/2026 a las 10:00 a.m. (hora de Perú)**.
   Ambas páginas muestran un contador; al llegar a cero la boleta desaparece y los resultados pasan a
   "Resultado final" con la propuesta ganadora (o "Empate", si dos o más tienen los mismos votos).
   La base de datos rechaza cualquier voto posterior, aunque la página siga abierta o el celular tenga otra hora.

@@ -71,7 +71,7 @@
 
       const cols = el('div', 'ticket__cols');
       cols.appendChild(columna('Destaca', p.destaca, 'plus'));
-      cols.appendChild(columna('A considerar', p.considerar, 'minus'));
+      if (p.considerar && p.considerar.length) cols.appendChild(columna('A considerar', p.considerar, 'minus'));
       main.appendChild(cols);
 
       const stub = el('div', 'ticket__stub');

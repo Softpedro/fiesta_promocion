@@ -11,9 +11,7 @@
       "1,000 bocaditos salados + 480 dulces para jóvenes",
       "Toldo, personal de baños y control de ingreso"
     ],
-    "considerar": [
-      "La bajona se cotiza aparte (S/ 8.50): ya está sumada al precio"
-    ],
+    "considerar": [],
     "locales": [
       {
         "id": "quinta-diaz",
@@ -56,7 +54,6 @@
       "Mesa de calientes hasta la 1 a.m."
     ],
     "considerar": [
-      "La bajona se cotiza aparte (S/ 12): ya está sumada al precio",
       "Apdayc aparte"
     ],
     "locales": [

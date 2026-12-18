@@ -29,7 +29,7 @@ if (!process.env.VOTACION_ABIERTA) process.env.VOTACION_ABIERTA = 'true';
 // El 5 no tiene DNI registrado: se vota sin DNI y solo una vez.
 const estudiantes = Array.from({ length: 5 }, (_, i) => ({ nombre: `Estudiante de prueba ${i + 1}`, dni: i < 4 ? `7000000${i + 1}` : null }));
 // Hora de cierre simulada. Para probar el cierre: CIERRE_PRUEBA="2026-12-17T15:05:00-05:00" npm run dev
-const cierreSimulado = new Date(process.env.CIERRE_PRUEBA || '2026-12-19T08:00:00-05:00');
+const cierreSimulado = new Date(process.env.CIERRE_PRUEBA || '2026-12-19T10:00:00-05:00');
 const votos = [];
 const fallos = [];
 const rpcSimulada = {

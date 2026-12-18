@@ -74,7 +74,7 @@ create table if not exists public.ajustes (
   id      boolean primary key default true check (id),
   cierre  timestamptz not null
 );
-insert into public.ajustes (cierre) values ('2026-12-19 08:00:00-05')   -- sábado 19/12, 8:00 a.m. hora de Perú
+insert into public.ajustes (cierre) values ('2026-12-19 10:00:00-05')   -- sábado 19/12, 10:00 a.m. hora de Perú
 on conflict (id) do nothing;
 
 -- Nadie lee ni escribe las tablas desde el navegador: solo la API de Vercel
